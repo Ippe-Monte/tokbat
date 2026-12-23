@@ -1,0 +1,103 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getMe, ADMIN_ROLES, MANAGE_ROLES } from "@/lib/me";
+import { getSql } from "@/lib/db";
+import { resignEmployee, updateEmployee } from "@/app/actions";
+
+const ERRORS: Record<string, string> = {
+  name: "กรุณากรอกชื่อ-นามสกุล",
+  not_found: "ไม่พบพนักงานที่ใช้งานอยู่",
+  forbidden: "ไม่มีสิทธิ์ทำรายการนี้",
+};
+
+export default function EmployeeDetailPage(props: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ error?: string }>;
+}) {
+  return (
+    <Suspense fallback={null}>
+      <EmployeeDetail params={props.params} searchParams={props.searchParams} />
+    </Suspense>
+  );
+}
+
+async function EmployeeDetail({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const me = await getMe();
+  if (!MANAGE_ROLES.includes(me.role)) redirect("/");
+  const { id } = await params;
+  const { error } = await searchParams;
+  const sql = getSql();
+
+  const emp = (await sql`
+    select id, emp_no, full_name, position, status, start_date, resigned_at
+    from employees where id = ${id} and company_id = ${me.companyId}`)[0] as Record<string, any> | undefined;
+  if (!emp) redirect("/employees?error=not_found");
+
+  const history = await sql`
+    select event, occurred_at from employee_history
+    where employee_id = ${id} order by occurred_at desc limit 50`;
+  const canEdit = ADMIN_ROLES.includes(me.role);
+  const active = emp.status === "active";
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-5 p-6">
+      <header className="flex items-center justify-between">
+        <h1 className="text-xl font-semibold">{String(emp.emp_no)}</h1>
+        <Link href="/employees" className="text-sm text-blue-600">กลับรายชื่อ</Link>
+      </header>
+
+      {error && ERRORS[error] && (
+        <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{ERRORS[error]}</p>
+      )}
+
+      <p className="text-sm text-gray-600">
+        สถานะ: {active ? "กำลังทำงาน" : "ลาออกแล้ว"}
+        {emp.start_date && ` · เริ่มงาน ${String(emp.start_date).slice(0, 10)}`}
+        {emp.resigned_at && ` · ลาออก ${String(emp.resigned_at).slice(0, 10)}`}
+      </p>
+
+      {active && canEdit && (
+        <form action={updateEmployee} className="flex flex-col gap-3 rounded-2xl border border-gray-200 p-4">
+          <input type="hidden" name="id" value={id} />
+          <label className="text-sm">ชื่อ-นามสกุล
+            <input name="full_name" defaultValue={String(emp.full_name)} required
+              className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2" />
+          </label>
+          <label className="text-sm">ตำแหน่ง
+            <input name="position" defaultValue={emp.position ? String(emp.position) : ""}
+              className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2" />
+          </label>
+          <button type="submit" className="rounded-xl bg-blue-600 px-4 py-2 text-sm text-white">บันทึก</button>
+        </form>
+      )}
+
+      {active && canEdit && (
+        <form action={resignEmployee}>
+          <input type="hidden" name="id" value={id} />
+          <button type="submit" className="w-full rounded-xl border border-red-300 px-4 py-2 text-sm text-red-600">
+            บันทึกการลาออก (ยกเลิกบัตรทั้งหมด)
+          </button>
+        </form>
+      )}
+
+      <section className="flex flex-col gap-2">
+        <h2 className="font-semibold">ประวัติพนักงาน</h2>
+        {history.length === 0 && <p className="text-sm text-gray-500">ยังไม่มีประวัติ</p>}
+        <ul className="flex flex-col gap-1 text-sm">
+          {(history as Record<string, any>[]).map((h, i) => (
+            <li key={i}>
+              {String(h.event)} · {new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" }).format(new Date(h.occurred_at))}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </main>
+  );
+}

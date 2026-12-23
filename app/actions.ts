@@ -192,3 +192,152 @@ export async function revokeCard(formData: FormData) {
   }
   revalidatePath("/employees");
 }
+
+// ---- Attendance (kiosk) ----
+export type ScanResult =
+  | { ok: true; name: string; empNo: string; direction: "IN" | "OUT"; late: boolean }
+  | { ok: false; reason: "invalid" | "debounce" | "forbidden"; waitSeconds?: number };
+
+const DEBOUNCE_MS = 3 * 60 * 1000;
+
+export async function recordScan(token: string): Promise<ScanResult> {
+  const { userId, companyId, role } = await requireMember();
+  if (!["owner", "admin", "manager"].includes(role)) return { ok: false, reason: "forbidden" };
+
+  const sql = getSql();
+  const found = (await sql`
+    select e.id, e.emp_no, e.full_name
+    from employee_cards c join employees e on e.id = c.employee_id
+    where c.qr_token = ${token} and c.revoked_at is null
+      and e.company_id = ${companyId} and e.status = 'active'
+    limit 1`)[0];
+  if (!found) return { ok: false, reason: "invalid" };
+
+  const last = (await sql`
+    select direction, scanned_at,
+           (scanned_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date as today
+    from attendance_logs where employee_id = ${found.id}
+    order by scanned_at desc limit 1`)[0];
+
+  if (last) {
+    const ago = Date.now() - new Date(last.scanned_at).getTime();
+    if (ago < DEBOUNCE_MS) {
+      return { ok: false, reason: "debounce", waitSeconds: Math.ceil((DEBOUNCE_MS - ago) / 1000) };
+    }
+  }
+  // Alternate IN/OUT within the day; the first scan of a new day is IN.
+  const direction: "IN" | "OUT" = last?.today && last.direction === "IN" ? "OUT" : "IN";
+  const now = new Date();
+  await sql`
+    insert into attendance_logs (company_id, employee_id, direction, scanned_at, recorded_by)
+    values (${companyId}, ${found.id}, ${direction}, ${now.toISOString()}, ${userId})`;
+
+  const hm = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", hour12: false,
+  }).format(now);
+  return {
+    ok: true,
+    name: String(found.full_name),
+    empNo: String(found.emp_no),
+    direction,
+    late: direction === "IN" && hm > "08:10",
+  };
+}
+
+// ---- Employees ----
+export async function updateEmployee(formData: FormData) {
+  const { userId, companyId, role } = await requireMember();
+  if (!["owner", "admin"].includes(role)) redirect("/employees?error=forbidden");
+  const id = String(formData.get("id") ?? "");
+  const fullName = String(formData.get("full_name") ?? "").trim();
+  const position = String(formData.get("position") ?? "").trim() || null;
+  if (!fullName) redirect(`/employees/${id}?error=name`);
+
+  const sql = getSql();
+  const updated = await sql`
+    update employees set full_name = ${fullName}, position = ${position}, updated_at = now()
+    where id = ${id} and company_id = ${companyId} and status = 'active'
+    returning id`;
+  if (updated.length === 0) redirect(`/employees/${id}?error=not_found`);
+  await sql`
+    insert into employee_history (employee_id, event, detail)
+    values (${id}, 'updated', ${JSON.stringify({ full_name: fullName, position })}::jsonb)`;
+  await sql`
+    insert into audit_logs (company_id, actor_id, action, target_type, target_id, detail)
+    values (${companyId}, ${userId}, 'employee.update', 'employee', ${id},
+            ${JSON.stringify({ full_name: fullName, position })}::jsonb)`;
+  revalidatePath(`/employees/${id}`);
+  revalidatePath("/employees");
+}
+
+export async function resignEmployee(formData: FormData) {
+  const { userId, companyId, role } = await requireMember();
+  if (!["owner", "admin"].includes(role)) redirect("/employees?error=forbidden");
+  const id = String(formData.get("id") ?? "");
+
+  const sql = getSql();
+  const done = await sql`
+    update employees set status = 'resigned', resigned_at = current_date, updated_at = now()
+    where id = ${id} and company_id = ${companyId} and status = 'active'
+    returning id`;
+  if (done.length === 0) redirect(`/employees/${id}?error=not_found`);
+  await sql`
+    update employee_cards set revoked_at = now()
+    where employee_id = ${id} and revoked_at is null`;
+  await sql`
+    insert into employee_history (employee_id, event, detail)
+    values (${id}, 'resigned', '{}'::jsonb)`;
+  await sql`
+    insert into audit_logs (company_id, actor_id, action, target_type, target_id)
+    values (${companyId}, ${userId}, 'employee.resign', 'employee', ${id})`;
+  revalidatePath(`/employees/${id}`);
+  revalidatePath("/employees");
+}
+
+// ---- Calendar: holidays and weekly workdays ----
+export async function addHoliday(formData: FormData) {
+  const { userId, companyId, role } = await requireMember();
+  if (!["owner", "admin"].includes(role)) redirect("/calendar?error=forbidden");
+  const day = String(formData.get("day") ?? "");
+  const name = String(formData.get("name") ?? "").trim();
+  if (!day || !name) redirect("/calendar?error=holiday");
+  await getSql()`
+    insert into holidays (company_id, day, name) values (${companyId}, ${day}, ${name})
+    on conflict (company_id, day) do update set name = excluded.name`;
+  await getSql()`
+    insert into audit_logs (company_id, actor_id, action, target_type, target_id, detail)
+    values (${companyId}, ${userId}, 'holiday.add', 'holiday', ${day},
+            ${JSON.stringify({ name })}::jsonb)`;
+  revalidatePath("/calendar");
+}
+
+export async function deleteHoliday(formData: FormData) {
+  const { userId, companyId, role } = await requireMember();
+  if (!["owner", "admin"].includes(role)) redirect("/calendar?error=forbidden");
+  const id = String(formData.get("id") ?? "");
+  const removed = await getSql()`
+    delete from holidays where id = ${id} and company_id = ${companyId} returning day`;
+  if (removed.length > 0) {
+    await getSql()`
+      insert into audit_logs (company_id, actor_id, action, target_type, target_id)
+      values (${companyId}, ${userId}, 'holiday.delete', 'holiday', ${String(removed[0].day)})`;
+  }
+  revalidatePath("/calendar");
+}
+
+export async function setWeekday(formData: FormData) {
+  const { userId, companyId, role } = await requireMember();
+  if (!["owner", "admin"].includes(role)) redirect("/calendar?error=forbidden");
+  const weekday = Number(formData.get("weekday"));
+  const isWorkday = String(formData.get("is_workday")) === "true";
+  if (!Number.isInteger(weekday) || weekday < 0 || weekday > 6) redirect("/calendar?error=forbidden");
+  await getSql()`
+    insert into company_weekly_schedule (company_id, weekday, is_workday)
+    values (${companyId}, ${weekday}, ${isWorkday})
+    on conflict (company_id, weekday) do update set is_workday = excluded.is_workday`;
+  await getSql()`
+    insert into audit_logs (company_id, actor_id, action, target_type, target_id, detail)
+    values (${companyId}, ${userId}, 'schedule.update', 'weekday', ${String(weekday)},
+            ${JSON.stringify({ is_workday: isWorkday })}::jsonb)`;
+  revalidatePath("/calendar");
+}

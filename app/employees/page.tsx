@@ -2,9 +2,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import QRCode from "qrcode";
-import { auth } from "@/auth";
 import { getSql } from "@/lib/db";
 import { issueCard, revokeCard } from "@/app/actions";
+import { getMe, ADMIN_ROLES } from "@/lib/me";
 
 const ERRORS: Record<string, string> = {
   forbidden: "ไม่มีสิทธิ์ทำรายการนี้",
@@ -27,21 +27,16 @@ async function EmployeesContent({
   searchParams: Promise<{ error?: string }>;
 }) {
   const { error } = await searchParams;
-  const session = await auth();
-  if (!session?.user?.id) redirect("/login");
-
-  const sql = getSql();
-  const me = (await sql`
-    select company_id, role from app_users where id = ${session.user.id}`)[0];
-  if (!me?.company_id) redirect("/settings");
+  const me = await getMe();
   if (!["owner", "admin", "manager"].includes(me.role)) redirect("/");
+  const sql = getSql();
 
   const employees = await sql`
     select e.id, e.emp_no, e.full_name, e.position, e.status,
            c.id as card_id, c.qr_token
     from employees e
     left join employee_cards c on c.employee_id = e.id and c.revoked_at is null
-    where e.company_id = ${me.company_id}
+    where e.company_id = ${me.companyId}
     order by e.emp_no`;
 
   type Item = {
@@ -75,17 +70,24 @@ async function EmployeesContent({
       <ul className="flex flex-col gap-3">
         {items.map((e) => (
           <li key={e.id} className="flex flex-col gap-2 rounded-2xl border border-gray-200 p-4">
-            <div className="flex items-center justify-between">
+            <Link href={`/employees/${e.id}`} className="flex items-center justify-between">
               <div>
                 <p className="font-medium">{e.full_name}</p>
                 <p className="text-xs text-gray-600">{e.emp_no} · {e.status === "active" ? "กำลังทำงาน" : "ลาออกแล้ว"}</p>
               </div>
-            </div>
+              <span className="text-xs text-blue-600">รายละเอียด</span>
+            </Link>
             {e.status === "active" && (
               e.qr ? (
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={e.qr} alt={`QR ${e.emp_no}`} width={140} height={140} className="mx-auto" />
+                  {ADMIN_ROLES.includes(me.role) && e.card_id && (
+                    <a href={`/api/cards/${e.card_id}/png`}
+                      className="w-full rounded-xl border border-gray-300 px-3 py-2 text-center text-sm">
+                      ดาวน์โหลดบัตร PNG
+                    </a>
+                  )}
                   <form action={revokeCard}>
                     <input type="hidden" name="id" value={e.card_id} />
                     <button type="submit" className="w-full rounded-xl border border-red-300 px-3 py-2 text-sm text-red-600">
