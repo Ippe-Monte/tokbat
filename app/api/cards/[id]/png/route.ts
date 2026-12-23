@@ -1,7 +1,13 @@
-import { createCanvas, loadImage } from "@napi-rs/canvas";
+import path from "node:path";
+import { GlobalFonts, createCanvas, loadImage } from "@napi-rs/canvas";
 import QRCode from "qrcode";
 import { getMe, ADMIN_ROLES } from "@/lib/me";
 import { getSql } from "@/lib/db";
+
+// Thai-capable font (Noto Sans Thai, OFL) so names in Thai render instead of boxes.
+const FONT_DIR = path.join(process.cwd(), "node_modules/@fontsource/noto-sans-thai/files");
+GlobalFonts.registerFromPath(path.join(FONT_DIR, "noto-sans-thai-thai-400-normal.woff"), "NotoThai");
+GlobalFonts.registerFromPath(path.join(FONT_DIR, "noto-sans-thai-thai-700-normal.woff"), "NotoThaiBold");
 
 // Owner and admin only: employees cannot download their own card.
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -26,7 +32,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   g.fillStyle = "#F87171"; // soft red header band (mockup palette)
   g.fillRect(0, 0, W, 150);
   g.fillStyle = "#FFFFFF";
-  g.font = "bold 36px sans-serif";
+  g.font = "36px NotoThaiBold";
   g.textAlign = "center";
   g.fillText(String(row.company_name).slice(0, 40), W / 2, 90);
 
@@ -35,9 +41,9 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   g.drawImage(qr, (W - 360) / 2, 220, 360, 360);
 
   g.fillStyle = "#1F2937";
-  g.font = "bold 44px sans-serif";
+  g.font = "44px NotoThaiBold";
   g.fillText(String(row.full_name).slice(0, 40), W / 2, 680);
-  g.font = "32px sans-serif";
+  g.font = "32px NotoThai";
   g.fillStyle = "#4B5563";
   g.fillText(String(row.emp_no), W / 2, 740);
   if (row.position) g.fillText(String(row.position).slice(0, 40), W / 2, 790);
