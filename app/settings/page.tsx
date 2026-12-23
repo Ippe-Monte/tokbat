@@ -5,12 +5,14 @@ import { auth, signOut } from "@/auth";
 import { getSql } from "@/lib/db";
 import { createCompany } from "@/app/actions";
 import JoinCompanyForm from "@/components/JoinCompanyForm";
+import InviteCodes from "@/components/InviteCodes";
 
 const ERRORS: Record<string, string> = {
   name: "กรุณากรอกชื่อบริษัท",
   code: "กรุณากรอกรหัสเชิญ หรือสแกน QR",
   invalid: "รหัสเชิญไม่ถูกต้องหรือหมดอายุ",
   has_company: "บัญชีนี้อยู่ในบริษัทแล้ว",
+  forbidden: "ไม่มีสิทธิ์ทำรายการนี้",
 };
 
 export default function SettingsPage(props: {
@@ -33,7 +35,7 @@ async function SettingsContent({
   if (!session?.user?.id) redirect("/login");
 
   const rows = await getSql()`
-    select u.role, c.name as company_name
+    select u.role, c.id as company_id, c.name as company_name
     from app_users u
     left join companies c on c.id = u.company_id
     where u.id = ${session.user.id}`;
@@ -52,10 +54,15 @@ async function SettingsContent({
       )}
 
       {hasCompany ? (
-        <section className="rounded-2xl border border-gray-200 p-4">
-          <p className="font-medium">{me.company_name}</p>
-          <p className="text-sm text-gray-600">บทบาท: {me.role}</p>
-        </section>
+        <>
+          <section className="rounded-2xl border border-gray-200 p-4">
+            <p className="font-medium">{me.company_name}</p>
+            <p className="text-sm text-gray-600">บทบาท: {me.role}</p>
+          </section>
+          {(me.role === "owner" || me.role === "admin") && (
+            <InviteCodes companyId={String(me.company_id)} role={me.role} />
+          )}
+        </>
       ) : (
         <>
           <section className="flex flex-col gap-3 rounded-2xl border border-gray-200 p-4">
