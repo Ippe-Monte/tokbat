@@ -1,6 +1,6 @@
 "use server";
 
-import { randomInt } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
@@ -57,8 +57,23 @@ export async function joinCompany(formData: FormData) {
     limit 1`;
   if (rows.length === 0) redirect("/settings?error=invalid");
 
+  const [profile] = await sql`
+    select coalesce(display_name, email, 'พนักงาน') as name from app_users where id = ${userId}`;
+  const companyId = rows[0].company_id;
+
+  // Every member gets an employee record with the next EMP number for the company.
   await sql`
-    update app_users set company_id = ${rows[0].company_id}, role = ${rows[0].role}
+    with new_employee as (
+      insert into employees (company_id, emp_no, full_name, start_date, user_id)
+      values (
+        ${companyId},
+        (select 'EMP' || lpad((coalesce(max(substring(emp_no from 4)::int), 0) + 1)::text, 3, '0')
+           from employees where company_id = ${companyId}),
+        ${profile.name}, current_date, ${userId}
+      )
+      returning id
+    )
+    update app_users set company_id = ${companyId}, role = ${rows[0].role}
     where id = ${userId}`;
   redirect("/");
 }
@@ -126,4 +141,54 @@ export async function revokeInvite(formData: FormData) {
       values (${companyId}, ${userId}, 'invite.revoke', 'invite_code', ${id})`;
   }
   revalidatePath("/settings");
+}
+
+function randomQrToken(): string {
+  return randomBytes(16).toString("hex");
+}
+
+export async function issueCard(formData: FormData) {
+  const { userId, companyId, role } = await requireMember();
+  if (!["owner", "admin", "manager"].includes(role)) redirect("/employees?error=forbidden");
+
+  const employeeId = String(formData.get("employee_id") ?? "");
+  const sql = getSql();
+  const [employee] = await sql`
+    select id, emp_no from employees
+    where id = ${employeeId} and company_id = ${companyId} and status = 'active'`;
+  if (!employee) redirect("/employees?error=not_found");
+
+  // Issuing a new card retires the previous active card for the employee.
+  await sql`
+    update employee_cards set revoked_at = now()
+    where employee_id = ${employee.id} and revoked_at is null`;
+  const [card] = await sql`
+    insert into employee_cards (employee_id, qr_token, issued_by)
+    values (${employee.id}, ${randomQrToken()}, ${userId})
+    returning id`;
+  await sql`
+    insert into audit_logs (company_id, actor_id, action, target_type, target_id, detail)
+    values (${companyId}, ${userId}, 'card.issue', 'employee_card', ${String(card.id)},
+            ${JSON.stringify({ emp_no: employee.emp_no })}::jsonb)`;
+  revalidatePath("/employees");
+}
+
+export async function revokeCard(formData: FormData) {
+  const { userId, companyId, role } = await requireMember();
+  if (!["owner", "admin", "manager"].includes(role)) redirect("/employees?error=forbidden");
+
+  const id = String(formData.get("id") ?? "");
+  const sql = getSql();
+  const revoked = await sql`
+    update employee_cards c set revoked_at = now()
+    from employees e
+    where c.id = ${id} and c.employee_id = e.id and e.company_id = ${companyId}
+      and c.revoked_at is null
+    returning c.id`;
+  if (revoked.length > 0) {
+    await sql`
+      insert into audit_logs (company_id, actor_id, action, target_type, target_id)
+      values (${companyId}, ${userId}, 'card.revoke', 'employee_card', ${id})`;
+  }
+  revalidatePath("/employees");
 }

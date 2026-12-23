@@ -33,9 +33,16 @@ async function Dashboard() {
       {showTour && <OnboardingTour next={hasCompany ? "/" : "/settings"} />}
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">หน้าแรก</h1>
-        <Link href="/settings" className="rounded-xl border border-gray-300 px-3 py-2 text-sm">
-          ตั้งค่า
-        </Link>
+        <div className="flex gap-2">
+          {hasCompany && ["owner", "admin", "manager"].includes(me.role) && (
+            <Link href="/employees" className="rounded-xl border border-gray-300 px-3 py-2 text-sm">
+              พนักงาน
+            </Link>
+          )}
+          <Link href="/settings" className="rounded-xl border border-gray-300 px-3 py-2 text-sm">
+            ตั้งค่า
+          </Link>
+        </div>
       </header>
       {hasCompany ? (
         <section className="rounded-2xl border border-gray-200 p-4">
