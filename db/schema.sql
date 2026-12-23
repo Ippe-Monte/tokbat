@@ -18,6 +18,7 @@ create table if not exists app_users (
   display_name  text,
   company_id    bigint references companies(id) on delete set null,
   role          text check (role in ('owner','admin','manager','employee')),
+  onboarded_at  timestamptz,                   -- set when the intro tour is finished or skipped
   created_at    timestamptz not null default now()
 );
 create index if not exists app_users_company_id_idx on app_users (company_id);

@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { auth, signOut } from "@/auth";
+import { auth } from "@/auth";
 import { getSql } from "@/lib/db";
+import OnboardingTour from "@/components/OnboardingTour";
 
 export default function HomePage() {
   return (
@@ -16,27 +18,33 @@ async function Dashboard() {
   if (!session?.user?.id) redirect("/login");
 
   const rows = await getSql()`
-    select c.name as company_name, u.role
+    select u.onboarded_at, u.role, c.name as company_name
     from app_users u
     left join companies c on c.id = u.company_id
     where u.id = ${session.user.id}`;
   const me = rows[0];
-  if (!me?.company_name) redirect("/join");
+  const hasCompany = Boolean(me?.company_name);
+  const showTour = !me?.onboarded_at;
+
+  if (!hasCompany && !showTour) redirect("/settings");
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-6">
-      <h1 className="text-xl font-semibold">{me.company_name}</h1>
-      <p className="text-sm text-gray-600">บทบาท: {me.role}</p>
-      <form
-        action={async () => {
-          "use server";
-          await signOut({ redirectTo: "/login" });
-        }}
-      >
-        <button type="submit" className="rounded-xl border border-gray-300 px-4 py-2 text-sm">
-          ออกจากระบบ
-        </button>
-      </form>
+      {showTour && <OnboardingTour next={hasCompany ? "/" : "/settings"} />}
+      <header className="flex items-center justify-between">
+        <h1 className="text-xl font-semibold">หน้าแรก</h1>
+        <Link href="/settings" className="rounded-xl border border-gray-300 px-3 py-2 text-sm">
+          ตั้งค่า
+        </Link>
+      </header>
+      {hasCompany ? (
+        <section className="rounded-2xl border border-gray-200 p-4">
+          <p className="font-medium">{me.company_name}</p>
+          <p className="text-sm text-gray-600">บทบาท: {me.role}</p>
+        </section>
+      ) : (
+        <p className="text-sm text-gray-600">ยังไม่ได้เข้าร่วมบริษัท กดปุ่มตั้งค่าเพื่อเริ่มต้น</p>
+      )}
     </main>
   );
 }
