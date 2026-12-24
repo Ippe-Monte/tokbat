@@ -2,19 +2,17 @@ import PageBar from "@/components/PageBar";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import QRCode from "qrcode";
 import { getSql } from "@/lib/db";
-import { issueCard, revokeCard } from "@/app/actions";
-import { getMe, ADMIN_ROLES } from "@/lib/me";
+import { getMe, MANAGE_ROLES } from "@/lib/me";
+import Icon from "@/components/Icon";
 
 const ERRORS: Record<string, string> = {
   forbidden: "ไม่มีสิทธิ์ทำรายการนี้",
   not_found: "ไม่พบพนักงานที่ใช้งานอยู่",
 };
+type Params = { error?: string; q?: string; f?: string };
 
-export default function EmployeesPage(props: {
-  searchParams: Promise<{ error?: string }>;
-}) {
+export default function EmployeesPage(props: { searchParams: Promise<Params> }) {
   return (
     <Suspense fallback={null}>
       <EmployeesContent searchParams={props.searchParams} />
@@ -22,91 +20,56 @@ export default function EmployeesPage(props: {
   );
 }
 
-async function EmployeesContent({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string }>;
-}) {
-  const { error } = await searchParams;
+async function EmployeesContent({ searchParams }: { searchParams: Promise<Params> }) {
+  const { error, q = "", f } = await searchParams;
+  const filter = f === "resigned" || f === "all" ? f : "active";
   const me = await getMe();
-  if (!["owner", "admin", "manager"].includes(me.role)) redirect("/");
-  const sql = getSql();
+  if (!MANAGE_ROLES.includes(me.role)) redirect("/");
 
-  const employees = await sql`
+  const rows = (await getSql()`
     select e.id, e.emp_no, e.full_name, e.position, e.status,
-           c.id as card_id, c.qr_token
+           exists (select 1 from employee_cards c where c.employee_id = e.id and c.revoked_at is null) as has_card
     from employees e
-    left join employee_cards c on c.employee_id = e.id and c.revoked_at is null
     where e.company_id = ${me.companyId}
-    order by e.emp_no`;
+      and (${filter} = 'all' or e.status = ${filter})
+      and (${q.trim()} = '' or e.full_name ilike ${"%" + q.trim() + "%"} or e.emp_no ilike ${"%" + q.trim() + "%"})
+    order by e.emp_no`) as Record<string, any>[];
 
-  type Item = {
-    id: string; emp_no: string; full_name: string; status: string;
-    card_id: string; qr: string | null;
-  };
-  const items: Item[] = await Promise.all(
-    employees.map(async (row: Record<string, any>) => ({
-      id: String(row.id),
-      emp_no: String(row.emp_no),
-      full_name: String(row.full_name),
-      status: String(row.status),
-      card_id: row.card_id ? String(row.card_id) : "",
-      qr: row.qr_token ? await QRCode.toDataURL(String(row.qr_token), { width: 140, margin: 1 }) : null,
-    })),
-  );
+  const href = (k: string) => `/employees?f=${k}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
 
   return (
-    <main className="mx-auto flex flex-col gap-0 pb-6">
+    <>
       <PageBar title="บัตรพนักงาน" />
-      <div className="px-3.5 pt-2 flex flex-col gap-3">
-
-      {error && ERRORS[error] && (
-        <p className="rounded-xl bg-[var(--danger-soft)] p-3 text-sm text-[var(--danger)]">{ERRORS[error]}</p>
-      )}
-
-      {items.length === 0 && <p className="text-sm text-[var(--muted)]">ยังไม่มีพนักงาน</p>}
-
-      <ul className="flex flex-col gap-3">
-        {items.map((e) => (
-          <li key={e.id} className="flex flex-col gap-2 card p-4">
-            <Link href={`/employees/${e.id}`} className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">{e.full_name}</p>
-                <p className="text-xs text-[var(--muted)]">{e.emp_no} · {e.status === "active" ? "กำลังทำงาน" : "ลาออกแล้ว"}</p>
-              </div>
-              <span className="text-xs text-[var(--brand)]">รายละเอียด</span>
+      <div className="flex flex-col gap-3 px-3.5 pt-2">
+        {error && ERRORS[error] && (
+          <p className="rounded-xl bg-[var(--danger-soft)] p-3 text-sm text-[var(--danger)]">{ERRORS[error]}</p>
+        )}
+        <form className="card" style={{ padding: "8px 14px", display: "flex", alignItems: "center", gap: 8 }}>
+          <Icon name="search" size={18} />
+          <input type="hidden" name="f" value={filter} />
+          <input className="inp" name="q" defaultValue={q} placeholder="ค้นหาชื่อหรือรหัส"
+            style={{ border: 0, height: 36, padding: 0, background: "transparent" }} />
+        </form>
+        <div className="filters">
+          {[["active", "กำลังทำงาน"], ["resigned", "ออกจากงาน"], ["all", "ทั้งหมด"]].map(([k, l]) => (
+            <Link key={k} href={href(k)} className={`fchip ${filter === k ? "on" : ""}`}>{l}</Link>
+          ))}
+        </div>
+        <div className="card">
+          {rows.length === 0 && <div className="empty"><div className="ei"><Icon name="search" size={24} /></div>ไม่พบพนักงานในรายการนี้</div>}
+          {rows.map((e) => (
+            <Link key={String(e.id)} href={`/employees/${e.id}`} className="row">
+              <span className="thumb">{String(e.full_name).charAt(0)}</span>
+              <span className="grow">
+                <span className="t">{String(e.full_name)}</span>
+                <span className="s">{String(e.emp_no)}{e.position ? ` · ${String(e.position)}` : ""}{e.status === "active" && !e.has_card ? " · ยังไม่มีบัตร" : ""}</span>
+              </span>
+              {e.status === "active" ? <span className="chip in">ใช้งาน</span> : <span className="chip off">ออกจากงานแล้ว</span>}
+              <span style={{ color: "var(--muted)" }}><Icon name="right" size={18} /></span>
             </Link>
-            {e.status === "active" && (
-              e.qr ? (
-                <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={e.qr} alt={`QR ${e.emp_no}`} width={140} height={140} className="mx-auto" />
-                  {ADMIN_ROLES.includes(me.role) && e.card_id && (
-                    <a href={`/api/cards/${e.card_id}/png`}
-                      className="w-full rounded-xl border border-[var(--line)] px-3 py-2 text-center text-sm">
-                      ดาวน์โหลดบัตร PNG
-                    </a>
-                  )}
-                  <form action={revokeCard}>
-                    <input type="hidden" name="id" value={e.card_id} />
-                    <button type="submit" className="w-full rounded-xl border border-[var(--danger)] px-3 py-2 text-sm text-[var(--danger)]">
-                      ยกเลิกบัตร
-                    </button>
-                  </form>
-                </>
-              ) : (
-                <form action={issueCard}>
-                  <input type="hidden" name="employee_id" value={e.id} />
-                  <button type="submit" className="w-full rounded-xl bg-[var(--brand)] px-3 py-2 text-sm font-medium text-white">
-                    ออกบัตรพนักงาน
-                  </button>
-                </form>
-              )
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
-    </main>
+          ))}
+        </div>
+      </div>
+    </>
   );
 }

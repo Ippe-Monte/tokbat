@@ -4,7 +4,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getMe, ADMIN_ROLES, MANAGE_ROLES } from "@/lib/me";
 import { getSql } from "@/lib/db";
-import { resignEmployee, setMemberRole, updateEmployee } from "@/app/actions";
+import { issueCard, resignEmployee, revokeCard, setMemberRole, updateEmployee } from "@/app/actions";
+import CardPreview from "@/components/CardPreview";
+import Icon from "@/components/Icon";
+import { thDate } from "@/lib/time";
 
 const ROLE_OPTIONS: Record<string, string> = { admin: "ผู้ดูแล", manager: "ผู้จัดการ", employee: "พนักงาน" };
 
@@ -39,7 +42,7 @@ async function EmployeeDetail({
   const sql = getSql();
 
   const emp = (await sql`
-    select id, emp_no, full_name, position, status, start_date, resigned_at
+    select id, emp_no, full_name, position, status, start_date::text as start_date, resigned_at::text as resigned_at
     from employees where id = ${id} and company_id = ${me.companyId}`)[0] as Record<string, any> | undefined;
   if (!emp) redirect("/employees?error=not_found");
 
@@ -59,74 +62,103 @@ async function EmployeeDetail({
   const roleOptions = memberRole && !roleChoices.includes(memberRole) ? [memberRole, ...roleChoices] : roleChoices;
   const canSubmitRole = memberRole !== null && roleChoices.includes(memberRole) || memberRole === null;
 
+  const card = (await sql`
+    select id, qr_token from employee_cards
+    where employee_id = ${id} and revoked_at is null order by issued_at desc limit 1`)[0] as Record<string, any> | undefined;
+  const EVENTS: Record<string, string> = { joined: "เข้าร่วม", updated: "แก้ไขข้อมูล", resigned: "ออกจากงาน", card_issued: "ออกบัตร", card_revoked: "ยกเลิกบัตร" };
+  const month = new Date().toISOString().slice(0, 7);
+
   return (
-    <main className="mx-auto flex max-w-[440px] flex-col gap-5 px-[14px] pb-6 pt-2">
+    <>
       <PageBar title="รายละเอียดพนักงาน" back="/employees" />
-      <div className="px-3.5 pt-2 flex flex-col gap-3">
+      <div className="flex flex-col gap-3 px-3.5 pt-2">
+        {error && ERRORS[error] && (
+          <p className="rounded-xl bg-[var(--danger-soft)] p-3 text-sm text-[var(--danger)]">{ERRORS[error]}</p>
+        )}
 
-      {error && ERRORS[error] && (
-        <p className="rounded-xl bg-[var(--danger-soft)] p-3 text-sm text-[var(--danger)]">{ERRORS[error]}</p>
-      )}
+        <div className="card" style={{ padding: "18px 14px" }}>
+          <CardPreview company={me.companyName} name={String(emp.full_name)} empNo={String(emp.emp_no)}
+            position={emp.position ? String(emp.position) : null} token={card && active ? String(card.qr_token) : null} />
+        </div>
 
-      <p className="text-sm text-[var(--muted)]">
-        สถานะ: {active ? "กำลังทำงาน" : "ลาออกแล้ว"}
-        {emp.start_date && ` · เริ่มงาน ${String(emp.start_date).slice(0, 10)}`}
-        {emp.resigned_at && ` · ลาออก ${String(emp.resigned_at).slice(0, 10)}`}
-      </p>
+        <div className="card">
+          <h3>ข้อมูลพนักงาน</h3>
+          <div className="row static"><div className="grow"><span className="s">เลขที่พนักงาน</span><span className="t">{String(emp.emp_no)}</span></div>
+            {active ? <span className="chip in">ใช้งาน</span> : <span className="chip off">ออกจากงานแล้ว</span>}</div>
+          <div className="row static"><div className="grow"><span className="s">ชื่อ-นามสกุล</span><span className="t">{String(emp.full_name)}</span></div></div>
+          <div className="row static"><div className="grow"><span className="s">ตำแหน่ง</span><span className="t">{emp.position ? String(emp.position) : "—"}</span></div></div>
+          {emp.start_date && <div className="row static"><div className="grow"><span className="s">วันเริ่มงาน</span><span className="t">{thDate(String(emp.start_date))}</span></div></div>}
+          {emp.resigned_at && <div className="row static"><div className="grow"><span className="s">วันที่ออกจากงาน</span><span className="t">{thDate(String(emp.resigned_at))}</span></div></div>}
+        </div>
 
-      {canSetRole && (
-        <form action={setMemberRole} className="flex flex-col gap-3 card p-4">
-          <input type="hidden" name="employee_id" value={id} />
-          <label className="text-sm">บทบาท (ปัจจุบัน: {memberRole && ROLE_OPTIONS[memberRole] ? ROLE_OPTIONS[memberRole] : memberRole})
-            <select name="role" defaultValue={memberRole ?? "employee"}
-              className="mt-1 w-full rounded-xl border border-[var(--line)] px-3 py-2">
+        {active && (
+          <div className="card">
+            {card ? (
+              <>
+                {canEdit && (
+                  <a className="btn" href={`/api/cards/${card.id}/png`}><Icon name="download" size={18} /> ดาวน์โหลดบัตร (PNG)</a>
+                )}
+                <form action={revokeCard}>
+                  <input type="hidden" name="id" value={String(card.id)} />
+                  <button type="submit" className="btn ghost">ยกเลิกบัตร</button>
+                </form>
+              </>
+            ) : (
+              <form action={issueCard}>
+                <input type="hidden" name="employee_id" value={id} />
+                <button type="submit" className="btn">ออกบัตรพนักงาน</button>
+              </form>
+            )}
+          </div>
+        )}
+
+        <div className="card"><Link className="btn ghost" href={`/attendance?mode=month&month=${month}&emp=${id}`}><Icon name="list" size={18} /> ดูประวัติการลงเวลารายเดือน</Link></div>
+        <div className="card"><Link className="btn ghost" href={`/calendar?mode=emp&emp=${id}`}><Icon name="cal" size={18} /> ดูปฏิทินการทำงาน</Link></div>
+
+        {canSetRole && (
+          <form action={setMemberRole} className="card">
+            <input type="hidden" name="employee_id" value={id} />
+            <label className="lbl2">บทบาท (ปัจจุบัน: {memberRole && ROLE_OPTIONS[memberRole] ? ROLE_OPTIONS[memberRole] : memberRole})</label>
+            <select name="role" defaultValue={memberRole ?? "employee"} className="inp">
               {roleOptions.map((r) => (
                 <option key={r} value={r} disabled={!roleChoices.includes(r)}>{ROLE_OPTIONS[r] ?? r}</option>
               ))}
             </select>
-          </label>
-          {canSubmitRole && (
-            <button type="submit" className="rounded-xl bg-[var(--brand)] px-4 py-2 text-sm text-white">เปลี่ยนบทบาท</button>
-          )}
-        </form>
-      )}
+            {canSubmitRole && <button type="submit" className="btn">เปลี่ยนบทบาท</button>}
+          </form>
+        )}
 
-      {active && canEdit && (
-        <form action={updateEmployee} className="flex flex-col gap-3 card p-4">
-          <input type="hidden" name="id" value={id} />
-          <label className="text-sm">ชื่อ-นามสกุล
-            <input name="full_name" defaultValue={String(emp.full_name)} required
-              className="mt-1 w-full rounded-xl border border-[var(--line)] px-3 py-2" />
-          </label>
-          <label className="text-sm">ตำแหน่ง
-            <input name="position" defaultValue={emp.position ? String(emp.position) : ""}
-              className="mt-1 w-full rounded-xl border border-[var(--line)] px-3 py-2" />
-          </label>
-          <button type="submit" className="rounded-xl bg-[var(--brand)] px-4 py-2 text-sm text-white">บันทึก</button>
-        </form>
-      )}
+        {active && canEdit && (
+          <form action={updateEmployee} className="card">
+            <h3>แก้ไขข้อมูล</h3>
+            <input type="hidden" name="id" value={id} />
+            <label className="lbl2">ชื่อ-นามสกุล</label>
+            <input name="full_name" defaultValue={String(emp.full_name)} required className="inp" />
+            <label className="lbl2">ตำแหน่ง</label>
+            <input name="position" defaultValue={emp.position ? String(emp.position) : ""} className="inp" />
+            <button type="submit" className="btn">บันทึก</button>
+          </form>
+        )}
 
-      {active && canEdit && (
-        <form action={resignEmployee}>
-          <input type="hidden" name="id" value={id} />
-          <button type="submit" className="w-full rounded-xl border border-[var(--danger)] px-4 py-2 text-sm text-[var(--danger)]">
-            บันทึกการลาออก (ยกเลิกบัตรทั้งหมด)
-          </button>
-        </form>
-      )}
-
-      <section className="flex flex-col gap-2">
-        <h2 className="font-semibold">ประวัติพนักงาน</h2>
-        {history.length === 0 && <p className="text-sm text-[var(--muted)]">ยังไม่มีประวัติ</p>}
-        <ul className="flex flex-col gap-1 text-sm">
+        <div className="card">
+          <div className="cardhead"><h3>ประวัติพนักงาน</h3></div>
+          {history.length === 0 && <div className="empty"><div className="ei"><Icon name="list" size={24} /></div>ยังไม่มีประวัติ</div>}
           {(history as Record<string, any>[]).map((h, i) => (
-            <li key={i}>
-              {String(h.event)} · {new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" }).format(new Date(h.occurred_at))}
-            </li>
+            <div key={i} className="row static" style={{ alignItems: "flex-start" }}>
+              <div className="grow"><span className="t">{new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" }).format(new Date(h.occurred_at))}</span></div>
+              <span className="chip brand">{EVENTS[String(h.event)] ?? String(h.event)}</span>
+            </div>
           ))}
-        </ul>
-      </section>
-    </div>
-    </main>
+        </div>
+
+        {active && canEdit && (
+          <form action={resignEmployee} className="card">
+            <input type="hidden" name="id" value={id} />
+            <button type="submit" className="btn danger"><Icon name="exit" size={18} /> บันทึกการออกจากงาน</button>
+            <div className="muted" style={{ marginTop: 8 }}>ประวัติและการลงเวลาเดิมจะถูกเก็บไว้ทั้งหมด (บัตรทั้งหมดจะถูกยกเลิก)</div>
+          </form>
+        )}
+      </div>
+    </>
   );
 }

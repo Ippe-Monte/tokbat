@@ -441,3 +441,32 @@ export async function regenerateInvite() {
             ${JSON.stringify({ days: 30 })}::jsonb)`;
   revalidatePath("/settings");
 }
+
+// Per-employee day type (work / off / leave) set from the individual calendar; empty value clears it.
+export async function setDayType(formData: FormData) {
+  const { userId, companyId, role } = await requireMember();
+  const employeeId = String(formData.get("employee_id") ?? "");
+  const day = String(formData.get("day") ?? "");
+  const type = String(formData.get("type") ?? "");
+  const back = `/calendar?mode=emp&emp=${encodeURIComponent(employeeId)}&month=${day.slice(0, 7)}&day=${day}`;
+  if (!["owner", "admin"].includes(role)) redirect(`${back}&error=forbidden`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !["", "work", "off", "leave"].includes(type)) redirect(back);
+
+  const sql = getSql();
+  const emp = await sql`select id from employees where id = ${employeeId} and company_id = ${companyId}`;
+  if (emp.length === 0) redirect("/calendar");
+  if (type === "") {
+    await sql`delete from employee_day_types where employee_id = ${employeeId} and day = ${day}::date`;
+  } else {
+    await sql`
+      insert into employee_day_types (company_id, employee_id, day, day_type)
+      values (${companyId}, ${employeeId}, ${day}::date, ${type})
+      on conflict (employee_id, day) do update set day_type = excluded.day_type`;
+  }
+  await sql`
+    insert into audit_logs (company_id, actor_id, action, target_type, target_id, detail)
+    values (${companyId}, ${userId}, 'day.set', 'employee', ${employeeId},
+            ${JSON.stringify({ day, type })}::jsonb)`;
+  revalidatePath("/calendar");
+  redirect(back);
+}

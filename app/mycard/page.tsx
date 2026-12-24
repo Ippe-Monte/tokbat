@@ -1,8 +1,8 @@
 import { Suspense } from "react";
-import QRCode from "qrcode";
 import { getMe } from "@/lib/me";
 import { getSql } from "@/lib/db";
 import PageBar from "@/components/PageBar";
+import CardPreview from "@/components/CardPreview";
 
 export default function MyCardPage() {
   return (
@@ -15,31 +15,32 @@ export default function MyCardPage() {
 async function MyCard() {
   const me = await getMe();
   const card = (await getSql()`
-    select c.qr_token, e.emp_no, e.full_name, e.position
+    select c.qr_token, e.emp_no, e.full_name, e.position, e.status
     from employees e
-    join employee_cards c on c.employee_id = e.id and c.revoked_at is null
-    where e.user_id = ${me.userId} and e.status = 'active'
-    limit 1`)[0] as Record<string, any> | undefined;
-  const qr = card ? await QRCode.toDataURL(String(card.qr_token), { width: 220, margin: 1 }) : null;
+    left join employee_cards c on c.employee_id = e.id and c.revoked_at is null
+    where e.user_id = ${me.userId}
+    order by (e.status = 'active') desc limit 1`)[0] as Record<string, any> | undefined;
 
   return (
     <>
       <PageBar title="บัตรของฉัน" />
-      <div className="px-3.5 pt-3">
-        {card && qr ? (
-          <section className="card flex flex-col items-center gap-3 overflow-hidden p-0">
-            <div className="w-full bg-[#F87171] py-4 text-center text-lg font-bold text-white">{me.companyName}</div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qr} alt="QR บัตรพนักงาน" width={220} height={220} className="mt-2" />
-            <div className="pb-5 text-center">
-              <p className="text-lg font-bold">{String(card.full_name)}</p>
-              <p className="text-sm text-[var(--muted)]">{String(card.emp_no)}{card.position ? ` · ${String(card.position)}` : ""}</p>
+      <div className="flex flex-col gap-3 px-3.5 pt-2">
+        {card ? (
+          <div className="card" style={{ padding: "18px 14px" }}>
+            <CardPreview company={me.companyName} name={String(card.full_name)} empNo={String(card.emp_no)}
+              position={card.position ? String(card.position) : null}
+              token={card.status === "active" && card.qr_token ? String(card.qr_token) : null} />
+            <div style={{ textAlign: "center" }}>
+              {card.status === "active" ? <span className="chip in">ใช้งาน</span> : <span className="chip off">ออกจากงานแล้ว</span>}
+              <span className="muted" style={{ marginLeft: 6 }}>
+                {card.qr_token ? "ยื่นบัตรนี้ให้เครื่องสแกนหน้าตู้" : "ยังไม่มีบัตรที่ใช้งานได้ ติดต่อผู้ดูแลเพื่อออกบัตร"}
+              </span>
             </div>
-          </section>
+          </div>
         ) : (
-          <div className="card p-6 text-center text-sm text-[var(--muted)]">ยังไม่มีบัตรที่ใช้งานได้ ติดต่อผู้ดูแลเพื่อออกบัตร</div>
+          <div className="card"><div className="empty">บัญชีนี้ยังไม่ได้เป็นพนักงานในระบบ ติดต่อผู้ดูแล</div></div>
         )}
-        <p className="mt-4 text-center text-xs text-[var(--muted)]">บัตรนี้ใช้สแกนเข้า-ออกงานเท่านั้น ไม่สามารถดาวน์โหลดได้</p>
+        <p className="muted" style={{ textAlign: "center" }}>บัตรนี้ใช้สแกนเข้า-ออกงานเท่านั้น ไม่สามารถดาวน์โหลดได้</p>
       </div>
     </>
   );
