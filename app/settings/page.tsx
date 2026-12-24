@@ -134,7 +134,7 @@ async function SettingsContent({
         {errorBox}
 
         {/* Profile card */}
-        <section className="card stat">
+        <section className="card" style={{ display: "block" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <div className="thumb" style={{ width: 52, height: 52, background: "var(--brand-soft)", color: "var(--brand)", fontWeight: 700, fontSize: 18, overflow: "hidden" }}>
               {me.photo_url ? (
