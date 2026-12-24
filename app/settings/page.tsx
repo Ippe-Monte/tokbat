@@ -8,6 +8,7 @@ import JoinCompanyForm from "@/components/JoinCompanyForm";
 import InviteCodes from "@/components/InviteCodes";
 import PageBar from "@/components/PageBar";
 import Icon from "@/components/Icon";
+import InstallApp from "@/components/InstallApp";
 import { effectiveRole } from "@/lib/role";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -129,6 +130,10 @@ async function SettingsContent({
             </section>
           </>
         )}
+
+        <section className="card divide-y divide-[var(--line)]">
+          <InstallApp />
+        </section>
 
         <form action={async () => {
           "use server";

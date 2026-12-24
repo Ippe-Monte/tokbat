@@ -18,7 +18,7 @@ export default function LoginPage() {
           />
           <div className="mt-3.5 text-center text-xl font-bold text-[#2F6F93]">ตอกบัตร · TokBat</div>
           <div className="mb-[26px] mt-2 max-w-[320px] text-center text-sm leading-[1.6] text-[#4A5563]">
-            ระบบลงเวลาเข้า-ออกงานด้วยบัตร QR สแกนไว บันทึกตรงเข้า Google Sheets
+            ระบบลงเวลาเข้า-ออกงานด้วยบัตร QR สแกนไว
           </div>
 
           <form

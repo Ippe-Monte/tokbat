@@ -12,6 +12,8 @@ import TourGate from "@/components/TourGate";
 export const metadata: Metadata = {
   title: "ตอกบัตร (TokBat)",
   description: "ระบบตอกบัตรพนักงานด้วย QR",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "ตอกบัตร", statusBarStyle: "default" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
