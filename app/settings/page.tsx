@@ -150,7 +150,7 @@ async function SettingsContent({
               <div className="muted truncate">{String(me.company_name)} · {ROLE_LABEL[role] ?? role}</div>
             </div>
           </div>
-          <details style={{ marginTop: 12 }}>
+          <details key={String(me.photo_url ?? "").length} style={{ marginTop: 12 }}>
             <summary className="muted" style={{ cursor: "pointer" }}>เปลี่ยนรูปโปรไฟล์ (ใช้บนบัตรพนักงาน)</summary>
             <div style={{ marginTop: 10 }}>
               <ImageUpload action={updateMyPhoto} current={me.photo_url ? String(me.photo_url) : null} kind="photo" label="รูปโปรไฟล์" />
@@ -176,8 +176,9 @@ async function SettingsContent({
               </div>
             </div>
             {isOwner && (
-              <div style={{ marginTop: 12 }}>
-                <div className="lbl2" style={{ marginBottom: 6 }}>โลโก้บริษัท (แสดงบนบัตรพนักงาน)</div>
+              <details key={`${String(me.company_logo ?? "").length}-${String(me.card_logo_pos)}-${String(me.card_logo_size)}`} style={{ marginTop: 12 }}>
+                <summary className="muted" style={{ cursor: "pointer" }}>แก้ไขโลโก้และตำแหน่งบนบัตร</summary>
+                <div style={{ marginTop: 10 }}>
                 <ImageUpload action={updateCompanyLogo} current={me.company_logo ? String(me.company_logo) : null} kind="logo" label="โลโก้" />
                 <form action={updateCardLogoStyle} style={{ marginTop: 12, display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
                   <div>
@@ -194,7 +195,8 @@ async function SettingsContent({
                   </div>
                   <button type="submit" className="btn ghost">บันทึกรูปแบบ</button>
                 </form>
-              </div>
+                </div>
+              </details>
             )}
             {isOwner && (
               <details style={{ marginTop: 12 }}>

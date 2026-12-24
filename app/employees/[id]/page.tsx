@@ -135,10 +135,12 @@ async function EmployeeDetail({
         )}
 
         {canEdit && (
-          <div className="card">
-            <h3>รูปพนักงาน (แสดงบนบัตร)</h3>
-            <ImageUpload action={updateEmployeePhoto.bind(null, String(emp.id))} current={assets?.photo_url ? String(assets.photo_url) : null} kind="photo" label="รูปพนักงาน" />
-          </div>
+          <details key={String(assets?.photo_url ?? "").length} className="card">
+            <summary style={{ cursor: "pointer", fontWeight: 700 }}>แก้ไขรูปพนักงาน (แสดงบนบัตร)</summary>
+            <div style={{ marginTop: 10 }}>
+              <ImageUpload action={updateEmployeePhoto.bind(null, String(emp.id))} current={assets?.photo_url ? String(assets.photo_url) : null} kind="photo" label="รูปพนักงาน" />
+            </div>
+          </details>
         )}
 
         {active && canEdit && (
