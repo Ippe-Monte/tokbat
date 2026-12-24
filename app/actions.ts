@@ -73,7 +73,7 @@ export async function joinCompany(formData: FormData) {
       )
       returning id
     )
-    update app_users set company_id = ${companyId}, role = ${rows[0].role}
+    update app_users set company_id = ${companyId}, role = 'employee'
     where id = ${userId}`;
   redirect("/");
 }
@@ -107,9 +107,8 @@ export async function createInvite(formData: FormData) {
   const allowed = issuableRoles(role);
   if (allowed.length === 0) redirect("/settings?error=forbidden");
 
-  const requestedRole = String(formData.get("role") ?? "employee");
-  if (!allowed.includes(requestedRole)) redirect("/settings?error=forbidden");
-
+  // Invite codes never choose a role: everyone joins as employee and an owner/admin sets the role later.
+  const requestedRole = "employee";
   const days = Number(formData.get("days") ?? 0);
   const expiresAt = days > 0 ? new Date(Date.now() + days * 86_400_000).toISOString() : null;
 
@@ -122,6 +121,35 @@ export async function createInvite(formData: FormData) {
     insert into audit_logs (company_id, actor_id, action, target_type, target_id, detail)
     values (${companyId}, ${userId}, 'invite.create', 'invite_code', ${String(invite.id)},
             ${JSON.stringify({ role: requestedRole, days })}::jsonb)`;
+  revalidatePath("/settings");
+}
+
+export async function setMemberRole(formData: FormData) {
+  const { userId, companyId, role } = await requireMember();
+  const employeeId = String(formData.get("employee_id") ?? "");
+  const newRole = String(formData.get("role") ?? "");
+  const allowedTargets = issuableRoles(role);
+  if (allowedTargets.length === 0 || !allowedTargets.includes(newRole)) {
+    redirect(`/employees/${employeeId}?error=forbidden`);
+  }
+
+  const sql = getSql();
+  const target = await sql`
+    select u.id, u.role from employees e
+    join app_users u on u.id = e.user_id
+    where e.id = ${employeeId} and e.company_id = ${companyId}`;
+  if (target.length === 0) redirect(`/employees/${employeeId}?error=not_found`);
+  const targetUser = target[0] as Record<string, any>;
+  if (String(targetUser.id) === userId || targetUser.role === "owner") {
+    redirect(`/employees/${employeeId}?error=forbidden`);
+  }
+
+  await sql`update app_users set role = ${newRole} where id = ${String(targetUser.id)}`;
+  await sql`
+    insert into audit_logs (company_id, actor_id, action, target_type, target_id, detail)
+    values (${companyId}, ${userId}, 'member.role', 'employee', ${employeeId},
+            ${JSON.stringify({ from: targetUser.role, to: newRole })}::jsonb)`;
+  revalidatePath(`/employees/${employeeId}`);
   revalidatePath("/settings");
 }
 

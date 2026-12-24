@@ -4,7 +4,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getMe, ADMIN_ROLES, MANAGE_ROLES } from "@/lib/me";
 import { getSql } from "@/lib/db";
-import { resignEmployee, updateEmployee } from "@/app/actions";
+import { resignEmployee, setMemberRole, updateEmployee } from "@/app/actions";
+
+const ROLE_OPTIONS: Record<string, string> = { admin: "ผู้ดูแล", manager: "ผู้จัดการ", employee: "พนักงาน" };
 
 const ERRORS: Record<string, string> = {
   name: "กรุณากรอกชื่อ-นามสกุล",
@@ -46,6 +48,12 @@ async function EmployeeDetail({
     where employee_id = ${id} order by occurred_at desc limit 50`;
   const canEdit = ADMIN_ROLES.includes(me.role);
   const active = emp.status === "active";
+  const memberRows = await sql`
+    select u.role from employees e join app_users u on u.id = e.user_id
+    where e.id = ${id} and e.company_id = ${me.companyId}`;
+  const memberRole = memberRows[0] ? String((memberRows[0] as Record<string, any>).role) : null;
+  const canSetRole = canEdit && memberRole !== null && memberRole !== "owner";
+  const roleChoices = me.role === "owner" ? ["admin", "manager", "employee"] : ["manager", "employee"];
 
   return (
     <main className="mx-auto flex max-w-[440px] flex-col gap-5 px-[14px] pb-6 pt-2">
@@ -61,6 +69,19 @@ async function EmployeeDetail({
         {emp.start_date && ` · เริ่มงาน ${String(emp.start_date).slice(0, 10)}`}
         {emp.resigned_at && ` · ลาออก ${String(emp.resigned_at).slice(0, 10)}`}
       </p>
+
+      {canSetRole && (
+        <form action={setMemberRole} className="flex flex-col gap-3 card p-4">
+          <input type="hidden" name="employee_id" value={id} />
+          <label className="text-sm">บทบาท (ปัจจุบัน: {memberRole && ROLE_OPTIONS[memberRole] ? ROLE_OPTIONS[memberRole] : memberRole})
+            <select name="role" defaultValue={memberRole ?? "employee"}
+              className="mt-1 w-full rounded-xl border border-[var(--line)] px-3 py-2">
+              {roleChoices.map((r) => <option key={r} value={r}>{ROLE_OPTIONS[r]}</option>)}
+            </select>
+          </label>
+          <button type="submit" className="rounded-xl bg-[var(--brand)] px-4 py-2 text-sm text-white">เปลี่ยนบทบาท</button>
+        </form>
+      )}
 
       {active && canEdit && (
         <form action={updateEmployee} className="flex flex-col gap-3 card p-4">

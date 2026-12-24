@@ -23,7 +23,6 @@ export default async function InviteCodes({
     limit 30`;
 
   const now = Date.now();
-  const roles = role === "owner" ? ["admin", "manager", "employee"] : ["manager", "employee"];
 
   type Item = { id: string; code: string; role: string; active: boolean; status: string; qr: string | null };
   const items: Item[] = await Promise.all(
@@ -42,11 +41,7 @@ export default async function InviteCodes({
       <h2 className="font-semibold">รหัสเชิญ</h2>
 
       <form action={createInvite} className="flex flex-col gap-3">
-        <select name="role" defaultValue="employee" className="rounded-xl border border-[var(--line)] px-4 py-3">
-          {roles.map((r) => (
-            <option key={r} value={r}>{ROLE_LABEL[r]}</option>
-          ))}
-        </select>
+        <p className="text-xs text-[var(--muted)]">ผู้ที่ใช้รหัสนี้จะเข้าบริษัทเป็นพนักงานก่อน แล้วเจ้าของ/ผู้ดูแลกำหนดบทบาทภายหลังในหน้ารายละเอียดพนักงาน</p>
         <select name="days" defaultValue="0" className="rounded-xl border border-[var(--line)] px-4 py-3">
           <option value="0">ไม่หมดอายุ</option>
           <option value="7">หมดอายุใน 7 วัน</option>
