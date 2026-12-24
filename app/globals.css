@@ -215,6 +215,6 @@ textarea.inp{height:70px;padding:10px 12px;resize:vertical}
 .wkrow button.on{background:var(--brand);border-color:var(--brand);color:#fff}
 
 /* ===== App-specific ===== */
-.app-shell { max-width: 440px; margin: 0 auto; min-height: 100vh; position: relative; background: var(--bg); padding-bottom: 96px; }
+.app-shell { width: 100%; max-width: 440px; margin: 0 auto; min-height: 100vh; position: relative; background: var(--bg); padding-bottom: 96px; }
 .app-shell:has(.login-root) { background: #fff; padding-bottom: 0; }
 body:has(.login-root) { background: #fff; }
