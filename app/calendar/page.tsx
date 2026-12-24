@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { getMe, ADMIN_ROLES, MANAGE_ROLES } from "@/lib/me";
 import { getSql } from "@/lib/db";
-import { addHoliday, deleteHoliday, setWeekday, setDayType } from "@/app/actions";
+import { addHoliday, deleteHoliday, setWeekday, setDayType, setEmpWeekday } from "@/app/actions";
 import { daysInMonth, shiftMonth, thDate, thMonth, todayBkk, weekdayOf } from "@/lib/time";
 import { loadMonth, ST, type DayStatus } from "@/lib/status";
 import PageBar from "@/components/PageBar";
@@ -169,11 +169,42 @@ async function CalendarContent({ searchParams }: { searchParams: Promise<Params>
               ? manager
                 ? "ตัวเลขในช่อง = มาแล้ว/วันทำงานทั้งหมด · แตะวันเพื่อดูรายคน"
                 : "ตัวเลขในช่อง = มาแล้ว/วันทำงานทั้งหมด · แตะวันเพื่อดูสถานะของทุกคนในวันนั้น (ไม่แสดงเวลาเข้า-ออก)"
-              : isAdmin && mode === "emp"
+              : manager && mode === "emp"
                 ? "แตะวันเพื่อกำหนดวันทำงาน วันหยุด หรือวันลา"
-                : "ดูได้อย่างเดียว การเปลี่ยนวันทำงานทำโดยผู้ดูแล"}
+                : "ดูได้อย่างเดียว การเปลี่ยนวันทำงานทำโดยผู้จัดการหรือผู้ดูแล"}
           </div>
         </section>
+
+        {manager && mode === "emp" && picked && (
+          <section className="card">
+            <h3>วันหยุดประจำสัปดาห์ของ {picked.full_name}</h3>
+            <div className="wkrow">
+              {DOW.map((label, wd) => (
+                <form key={wd} action={setEmpWeekday}>
+                  <input type="hidden" name="employee_id" value={picked.id} />
+                  <input type="hidden" name="month" value={month} />
+                  <input type="hidden" name="weekday" value={wd} />
+                  <button type="submit" className={data.empWorkday(picked, wd) ? "on" : ""}>{label}</button>
+                </form>
+              ))}
+            </div>
+            <div className="muted" style={{ marginTop: 4 }}>
+              {picked.off_dows
+                ? "ใช้วันหยุดเฉพาะคนนี้ (สีฟ้า = วันทำงาน, สีขาว = วันหยุด)"
+                : "ตามวันทำงานของบริษัท · แตะวันเพื่อกำหนดวันหยุดเฉพาะคนนี้"}
+            </div>
+            {picked.off_dows && (
+              <form action={setEmpWeekday} style={{ marginTop: 8 }}>
+                <input type="hidden" name="employee_id" value={picked.id} />
+                <input type="hidden" name="month" value={month} />
+                <button type="submit" name="reset" value="1" className="btn ghost">กลับไปใช้ตามบริษัท</button>
+              </form>
+            )}
+            <div className="muted" style={{ marginTop: 8 }}>
+              วันที่ต้องมาช่วยงานนอกตาราง ให้แตะวันนั้นในปฏิทินแล้วเลือก "วันทำงาน"
+            </div>
+          </section>
+        )}
 
         {day && (
           <section className="card">
@@ -206,7 +237,7 @@ async function CalendarContent({ searchParams }: { searchParams: Promise<Params>
                     {data.summary(subject, day).inT} – {data.summary(subject, day).outT}
                   </span>
                 </div>
-                {isAdmin && mode === "emp" && (
+                {manager && mode === "emp" && (
                   <>
                     <label className="lbl2">กำหนดประเภทวันนี้ของพนักงาน</label>
                     <div className="filters" style={{ flexWrap: "wrap" }}>

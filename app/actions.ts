@@ -449,7 +449,7 @@ export async function setDayType(formData: FormData) {
   const day = String(formData.get("day") ?? "");
   const type = String(formData.get("type") ?? "");
   const back = `/calendar?mode=emp&emp=${encodeURIComponent(employeeId)}&month=${day.slice(0, 7)}&day=${day}`;
-  if (!["owner", "admin"].includes(role)) redirect(`${back}&error=forbidden`);
+  if (!["owner", "admin", "manager"].includes(role)) redirect(`${back}&error=forbidden`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !["", "work", "off", "leave"].includes(type)) redirect(back);
 
   const sql = getSql();
@@ -521,4 +521,42 @@ export async function updateCardLogoStyle(formData: FormData) {
   if (!["top", "left", "right"].includes(pos) || !["s", "m", "l"].includes(size)) return;
   await getSql()`update companies set card_logo_pos = ${pos}, card_logo_size = ${size}, updated_at = now() where id = ${companyId}`;
   revalidatePath("/", "layout");
+}
+
+// Per-employee weekly days off (e.g. Mon-Fri worker who rests every Wednesday).
+// toggle: flip one weekday; reset: follow the company schedule again. Owner, admin and manager.
+export async function setEmpWeekday(formData: FormData) {
+  const { userId, companyId, role } = await requireMember();
+  const employeeId = String(formData.get("employee_id") ?? "");
+  const month = String(formData.get("month") ?? "");
+  const back = `/calendar?mode=emp&emp=${encodeURIComponent(employeeId)}${/^\d{4}-\d{2}$/.test(month) ? `&month=${month}` : ""}`;
+  if (!["owner", "admin", "manager"].includes(role)) redirect(`${back}&error=forbidden`);
+  const sql = getSql();
+  const rows = await sql`select off_dows from employees where id = ${employeeId} and company_id = ${companyId}`;
+  if (rows.length === 0) redirect("/calendar");
+
+  let next: number[] | null;
+  if (formData.get("reset")) {
+    next = null;
+  } else {
+    const w = Number(formData.get("weekday"));
+    if (!Number.isInteger(w) || w < 0 || w > 6) redirect(back);
+    let current: number[];
+    if (rows[0].off_dows) {
+      current = (rows[0].off_dows as number[]).map(Number);
+    } else {
+      const sched = await sql`select weekday, is_workday from company_weekly_schedule where company_id = ${companyId}`;
+      const map = new Map<number, boolean>();
+      for (const r of sched) map.set(Number(r.weekday), Boolean(r.is_workday));
+      current = [0, 1, 2, 3, 4, 5, 6].filter((d) => !(map.get(d) ?? (d >= 1 && d <= 5)));
+    }
+    next = current.includes(w) ? current.filter((d) => d !== w) : [...current, w].sort();
+  }
+  await sql`update employees set off_dows = ${next}::smallint[], updated_at = now() where id = ${employeeId}`;
+  await sql`
+    insert into audit_logs (company_id, actor_id, action, target_type, target_id, detail)
+    values (${companyId}, ${userId}, 'employee.weekly', 'employee', ${employeeId},
+            ${JSON.stringify({ off_dows: next })}::jsonb)`;
+  revalidatePath("/calendar");
+  redirect(back);
 }

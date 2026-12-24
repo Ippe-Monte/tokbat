@@ -16,6 +16,7 @@ export const ST: Record<DayStatus, { label: string; cls: string }> = {
 export type Emp = {
   id: string; emp_no: string; full_name: string; position: string | null;
   status: string; start_date: string | null; resigned_at: string | null; user_id: string | null;
+  off_dows: number[] | null;
 };
 export type DayLog = { inT: string; outT: string; hours: number };
 
@@ -32,6 +33,7 @@ export type MonthData = {
   };
   dayTypes: Map<string, string>;
   isWorkday: (weekday: number) => boolean;
+  empWorkday: (emp: Emp, weekday: number) => boolean;
 };
 
 // Loads everything needed to compute the mockup's per-day status for one month of one company.
@@ -39,7 +41,7 @@ export async function loadMonth(companyId: string, month: string): Promise<Month
   const sql = getSql();
   const [emps, hols, sched, types, logs] = await Promise.all([
     sql`select id, emp_no, full_name, position, status, start_date::text as start_date,
-               resigned_at::text as resigned_at, user_id
+               resigned_at::text as resigned_at, user_id, off_dows
         from employees where company_id = ${companyId} order by emp_no`,
     sql`select day::text as day, name from holidays
         where company_id = ${companyId} and to_char(day, 'YYYY-MM') = ${month}`,
@@ -62,6 +64,8 @@ export async function loadMonth(companyId: string, month: string): Promise<Month
   const wd = new Map<number, boolean>();
   for (const s of sched as Record<string, any>[]) wd.set(Number(s.weekday), Boolean(s.is_workday));
   const isWorkday = (w: number) => wd.get(w) ?? (w >= 1 && w <= 5);
+  // Own weekly days off of an employee replace the company's weekly schedule (null = follow the company).
+  const empWorkday = (e: Emp, w: number) => (e.off_dows ? !e.off_dows.map(Number).includes(w) : isWorkday(w));
   const dayTypes = new Map<string, string>();
   for (const t of types as Record<string, any>[]) dayTypes.set(`${t.employee_id}|${t.day}`, String(t.day_type));
   const logMap = new Map<string, { in_t: string | null; out_t: string | null; secs: number | null }>();
@@ -79,7 +83,7 @@ export async function loadMonth(companyId: string, month: string): Promise<Month
     if (emp.resigned_at && ymd > emp.resigned_at) return "na";
     const dt = dayTypes.get(`${emp.id}|${ymd}`);
     if (dt === "leave") return "leave";
-    const isWork = dt === "work" || (!holidays.has(ymd) && dt !== "off" && isWorkday(weekdayOf(ymd)));
+    const isWork = dt === "work" || (!holidays.has(ymd) && dt !== "off" && empWorkday(emp, weekdayOf(ymd)));
     if (!isWork) return "off";
     const l = logMap.get(`${emp.id}|${ymd}`);
     if (!l?.in_t) return ymd >= today ? "wait" : "absent";
@@ -121,5 +125,5 @@ export async function loadMonth(companyId: string, month: string): Promise<Month
     return res;
   };
 
-  return { month, employees, holidays, statusOf, summary, counts, monthSummary, dayTypes, isWorkday };
+  return { month, employees, holidays, statusOf, summary, counts, monthSummary, dayTypes, isWorkday, empWorkday };
 }
