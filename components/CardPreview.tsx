@@ -1,21 +1,34 @@
 import QRCode from "qrcode";
 
-// HTML twin of the downloadable card PNG (same layout: red header, QR, name, number, blue strip).
+// HTML twin of the downloadable card PNG: red header (company logo + name), employee photo, QR, name, number, blue strip.
 export default async function CardPreview({
-  company, name, empNo, position, token,
-}: { company: string; name: string; empNo: string; position?: string | null; token: string | null }) {
+  company, name, empNo, position, token, logo, photo,
+}: {
+  company: string; name: string; empNo: string; position?: string | null; token: string | null;
+  logo?: string | null; photo?: string | null;
+}) {
   const qr = token ? await QRCode.toDataURL(token, { width: 360, margin: 1 }) : null;
   return (
     <div className="cardcv" style={{ background: "#fff", overflow: "hidden", aspectRatio: "600 / 950", display: "flex", flexDirection: "column" }}>
-      <div style={{ background: "#F87171", color: "#fff", fontWeight: 700, textAlign: "center", padding: "6% 4%", fontSize: 15 }}>{company}</div>
+      <div style={{ background: "#F87171", color: "#fff", fontWeight: 700, textAlign: "center", padding: "5% 4%", fontSize: 15, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+        {logo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={logo} alt="" style={{ width: 46, height: 46, borderRadius: "50%", background: "#fff", objectFit: "contain", padding: 2 }} />
+        )}
+        {company}
+      </div>
       <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, padding: "0 8%", textAlign: "center" }}>
+        {photo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photo} alt="" style={{ width: 78, height: 78, borderRadius: "50%", objectFit: "cover", border: "3px solid #FFD9E6" }} />
+        )}
         {qr ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={qr} alt="QR บัตรพนักงาน" style={{ width: "72%", maxWidth: 220 }} />
+          <img src={qr} alt="QR บัตรพนักงาน" style={{ width: photo ? "52%" : "72%", maxWidth: 220 }} />
         ) : (
           <div style={{ color: "#6B7787", fontSize: 13 }}>ยังไม่มีบัตรที่ใช้งานได้</div>
         )}
-        <div style={{ color: "#1F2937", fontWeight: 700, fontSize: 17, marginTop: 10 }}>{name}</div>
+        <div style={{ color: "#1F2937", fontWeight: 700, fontSize: 17, marginTop: 6 }}>{name}</div>
         <div style={{ color: "#4B5563", fontSize: 13 }}>{empNo}</div>
         {position && <div style={{ color: "#4B5563", fontSize: 13 }}>{position}</div>}
       </div>

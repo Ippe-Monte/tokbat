@@ -62,6 +62,11 @@ async function EmployeeDetail({
   const roleOptions = memberRole && !roleChoices.includes(memberRole) ? [memberRole, ...roleChoices] : roleChoices;
   const canSubmitRole = memberRole !== null && roleChoices.includes(memberRole) || memberRole === null;
 
+  const assets = (await sql`
+    select co.logo_url, u.photo_url from employees e
+    join companies co on co.id = e.company_id
+    left join app_users u on u.id = e.user_id
+    where e.id = ${id}`)[0] as Record<string, any> | undefined;
   const card = (await sql`
     select id, qr_token from employee_cards
     where employee_id = ${id} and revoked_at is null order by issued_at desc limit 1`)[0] as Record<string, any> | undefined;
@@ -77,7 +82,7 @@ async function EmployeeDetail({
         )}
 
         <div className="card" style={{ padding: "18px 14px" }}>
-          <CardPreview company={me.companyName} name={String(emp.full_name)} empNo={String(emp.emp_no)}
+          <CardPreview logo={assets?.logo_url ? String(assets.logo_url) : null} photo={assets?.photo_url ? String(assets.photo_url) : null} company={me.companyName} name={String(emp.full_name)} empNo={String(emp.emp_no)}
             position={emp.position ? String(emp.position) : null} token={card && active ? String(card.qr_token) : null} />
         </div>
 

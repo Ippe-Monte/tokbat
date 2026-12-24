@@ -470,3 +470,33 @@ export async function setDayType(formData: FormData) {
   revalidatePath("/calendar");
   redirect(back);
 }
+
+// ===== Images: stored as small data URLs (the browser shrinks them first) =====
+function cleanImage(formData: FormData): string | null | undefined {
+  if (formData.get("remove")) return null;
+  const v = String(formData.get("image") ?? "");
+  if (!v) return undefined;
+  if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v) || v.length > 200_000) return undefined;
+  return v;
+}
+
+export async function updateCompanyLogo(formData: FormData) {
+  const { userId, companyId, role } = await requireMember();
+  if (role !== "owner") redirect("/settings?error=forbidden");
+  const img = cleanImage(formData);
+  if (img === undefined) return;
+  const sql = getSql();
+  await sql`update companies set logo_url = ${img}, updated_at = now() where id = ${companyId}`;
+  await sql`
+    insert into audit_logs (company_id, actor_id, action, target_type, target_id, detail)
+    values (${companyId}, ${userId}, 'company.logo', 'company', ${String(companyId)}, '{}'::jsonb)`;
+  revalidatePath("/", "layout");
+}
+
+export async function updateMyPhoto(formData: FormData) {
+  const userId = await requireUserId();
+  const img = cleanImage(formData);
+  if (img === undefined) return;
+  await getSql()`update app_users set photo_url = ${img} where id = ${userId}`;
+  revalidatePath("/", "layout");
+}

@@ -3,8 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
 import { getSql } from "@/lib/db";
-import { createCompany, resetOnboarding, setMemberRole, updateCompany } from "@/app/actions";
+import { createCompany, resetOnboarding, setMemberRole, updateCompany, updateCompanyLogo, updateMyPhoto } from "@/app/actions";
 import JoinCompanyForm from "@/components/JoinCompanyForm";
+import ImageUpload from "@/components/ImageUpload";
 import InviteCard from "@/components/InviteCard";
 import ThemeSwitch from "@/components/ThemeSwitch";
 import PageBar from "@/components/PageBar";
@@ -63,7 +64,7 @@ async function SettingsContent({
 
   const rows = await getSql()`
     select u.role, u.display_name, u.email, c.id as company_id, c.name as company_name,
-           c.address as company_address, c.phone as company_phone, c.logo_url as company_logo
+           c.address as company_address, c.phone as company_phone, c.logo_url as company_logo, u.photo_url
     from app_users u
     left join companies c on c.id = u.company_id
     where u.id = ${session.user.id}`;
@@ -135,14 +136,25 @@ async function SettingsContent({
         {/* Profile card */}
         <section className="card stat">
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div className="thumb" style={{ width: 52, height: 52, background: "var(--brand-soft)", color: "var(--brand)", fontWeight: 700, fontSize: 18 }}>
-              {name.charAt(0).toUpperCase()}
+            <div className="thumb" style={{ width: 52, height: 52, background: "var(--brand-soft)", color: "var(--brand)", fontWeight: 700, fontSize: 18, overflow: "hidden" }}>
+              {me.photo_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={String(me.photo_url)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              ) : (
+                name.charAt(0).toUpperCase()
+              )}
             </div>
             <div className="min-w-0">
               <div style={{ fontWeight: 700 }} className="truncate">{name}</div>
               <div className="muted truncate">{String(me.company_name)} · {ROLE_LABEL[role] ?? role}</div>
             </div>
           </div>
+          <details style={{ marginTop: 12 }}>
+            <summary className="muted" style={{ cursor: "pointer" }}>เปลี่ยนรูปโปรไฟล์ (ใช้บนบัตรพนักงาน)</summary>
+            <div style={{ marginTop: 10 }}>
+              <ImageUpload action={updateMyPhoto} current={me.photo_url ? String(me.photo_url) : null} kind="photo" label="รูปโปรไฟล์" />
+            </div>
+          </details>
         </section>
 
         {isAdmin && (
@@ -162,6 +174,12 @@ async function SettingsContent({
                 {me.company_phone && <div className="muted">โทร {String(me.company_phone)}</div>}
               </div>
             </div>
+            {isOwner && (
+              <div style={{ marginTop: 12 }}>
+                <div className="lbl2" style={{ marginBottom: 6 }}>โลโก้บริษัท (แสดงบนบัตรพนักงาน)</div>
+                <ImageUpload action={updateCompanyLogo} current={me.company_logo ? String(me.company_logo) : null} kind="logo" label="โลโก้" />
+              </div>
+            )}
             {isOwner && (
               <details style={{ marginTop: 12 }}>
                 <summary className="muted" style={{ cursor: "pointer" }}>แก้ไขข้อมูลบริษัท</summary>
