@@ -341,3 +341,25 @@ export async function setWeekday(formData: FormData) {
             ${JSON.stringify({ is_workday: isWorkday })}::jsonb)`;
   revalidatePath("/calendar");
 }
+
+// ---- Role preview (owner and admin only) ----
+export async function setViewRole(formData: FormData) {
+  const { role } = await requireMember();
+  if (!["owner", "admin"].includes(role)) return;
+  const { cookies } = await import("next/headers");
+  const { VIEW_COOKIE, PREVIEW_ROLES } = await import("@/lib/role");
+  const value = String(formData.get("view") ?? "");
+  const store = await cookies();
+  if (PREVIEW_ROLES.includes(value)) {
+    store.set(VIEW_COOKIE, value, {
+      path: "/",
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 60 * 60 * 24 * 7,
+    });
+  } else {
+    store.delete(VIEW_COOKIE);
+  }
+  revalidatePath("/", "layout");
+}

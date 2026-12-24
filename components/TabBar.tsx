@@ -2,6 +2,7 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import { getSql } from "@/lib/db";
 import { MANAGE_ROLES } from "@/lib/me";
+import { effectiveRole } from "@/lib/role";
 
 // Bottom navigation for signed-in users who belong to a company.
 // Renders nothing otherwise (no redirects here, the pages handle that).
@@ -12,7 +13,7 @@ export default async function TabBar() {
     select role, company_id from app_users where id = ${session.user.id}`)[0];
   if (!row?.company_id) return null;
 
-  const manage = MANAGE_ROLES.includes(String(row.role));
+  const manage = MANAGE_ROLES.includes(await effectiveRole(String(row.role)));
   const tabs = [
     { href: "/", label: "หน้าแรก", icon: "⌂", show: true },
     { href: "/kiosk", label: "ลงเวลา", icon: "▣", show: manage },

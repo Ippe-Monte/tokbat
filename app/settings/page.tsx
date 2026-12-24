@@ -6,6 +6,7 @@ import { getSql } from "@/lib/db";
 import { createCompany } from "@/app/actions";
 import JoinCompanyForm from "@/components/JoinCompanyForm";
 import InviteCodes from "@/components/InviteCodes";
+import { effectiveRole } from "@/lib/role";
 
 const ERRORS: Record<string, string> = {
   name: "กรุณากรอกชื่อบริษัท",
@@ -41,6 +42,7 @@ async function SettingsContent({
     where u.id = ${session.user.id}`;
   const me = rows[0];
   const hasCompany = Boolean(me?.company_name);
+  const role = me?.role ? await effectiveRole(String(me.role)) : "";
 
   return (
     <main className="mx-auto flex max-w-[440px] flex-col gap-6 px-[14px] pb-6 pt-2">
@@ -57,10 +59,10 @@ async function SettingsContent({
         <>
           <section className="card p-4">
             <p className="font-medium">{me.company_name}</p>
-            <p className="text-sm text-[var(--muted)]">บทบาท: {me.role}</p>
+            <p className="text-sm text-[var(--muted)]">บทบาท: {role}</p>
           </section>
-          {(me.role === "owner" || me.role === "admin") && (
-            <InviteCodes companyId={String(me.company_id)} role={me.role} />
+          {(role === "owner" || role === "admin") && (
+            <InviteCodes companyId={String(me.company_id)} role={role} />
           )}
         </>
       ) : (

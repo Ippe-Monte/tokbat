@@ -5,6 +5,7 @@ import "@fontsource/noto-sans-thai/700.css";
 import "./globals.css";
 import Splash from "@/components/Splash";
 import TabBar from "@/components/TabBar";
+import ViewSwitch from "@/components/ViewSwitch";
 
 export const metadata: Metadata = {
   title: "ตอกบัตร (TokBat)",
@@ -17,6 +18,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex min-h-full flex-col">
         <Splash />
         <div className="app-shell">
+          <Suspense fallback={null}>
+            <ViewSwitch />
+          </Suspense>
           {children}
         </div>
         <Suspense fallback={null}>

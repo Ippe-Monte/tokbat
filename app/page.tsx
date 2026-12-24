@@ -6,6 +6,7 @@ import { getSql } from "@/lib/db";
 import OnboardingTour from "@/components/OnboardingTour";
 import QRCode from "qrcode";
 import { MANAGE_ROLES, ADMIN_ROLES } from "@/lib/me";
+import { effectiveRole } from "@/lib/role";
 
 export default function HomePage() {
   return (
@@ -25,6 +26,7 @@ async function Dashboard() {
     left join companies c on c.id = u.company_id
     where u.id = ${session.user.id}`;
   const me = rows[0];
+  const role = me?.role ? await effectiveRole(String(me.role)) : "";
   const hasCompany = Boolean(me?.company_name);
   const ownCard = hasCompany
     ? (await getSql()`
@@ -44,7 +46,7 @@ async function Dashboard() {
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">หน้าแรก</h1>
         <div className="flex gap-2">
-          {hasCompany && MANAGE_ROLES.includes(me.role) && (
+          {hasCompany && MANAGE_ROLES.includes(role) && (
             <Link href="/employees" className="rounded-xl border border-[var(--line)] px-3 py-2 text-sm">
               พนักงาน
             </Link>
@@ -58,17 +60,17 @@ async function Dashboard() {
         <>
           <section className="card p-4">
             <p className="font-medium">{me.company_name}</p>
-            <p className="text-sm text-[var(--muted)]">บทบาท: {me.role}</p>
+            <p className="text-sm text-[var(--muted)]">บทบาท: {role}</p>
           </section>
           <nav className="grid grid-cols-2 gap-2 text-sm">
-            {MANAGE_ROLES.includes(me.role) && (
+            {MANAGE_ROLES.includes(role) && (
               <Link href="/kiosk" className="rounded-xl border border-[var(--line)] px-3 py-3 text-center">ลงเวลา</Link>
             )}
-            {MANAGE_ROLES.includes(me.role) && (
+            {MANAGE_ROLES.includes(role) && (
               <Link href="/attendance" className="rounded-xl border border-[var(--line)] px-3 py-3 text-center">การเข้างาน</Link>
             )}
             <Link href="/calendar" className="rounded-xl border border-[var(--line)] px-3 py-3 text-center">ปฏิทินทีม</Link>
-            {ADMIN_ROLES.includes(me.role) && (
+            {ADMIN_ROLES.includes(role) && (
               <Link href="/audit" className="rounded-xl border border-[var(--line)] px-3 py-3 text-center">ประวัติการแก้ไข</Link>
             )}
           </nav>
