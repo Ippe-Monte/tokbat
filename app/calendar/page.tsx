@@ -94,7 +94,7 @@ async function CalendarContent({ searchParams }: { searchParams: Promise<Params>
     const cls = ymd > today ? "st-wait" : c.work === 0 ? "st-off" : c.absent > 0 ? "st-absent" : "st-present";
     const lab = c.work === 0 ? (c.leave ? "ลา" : "หยุด") : `${c.here}/${c.work}`;
     return (
-      <Link key={ymd} href={q({ day: ymd })} className={`cell ${cls} ${ymd === today ? "today" : ""}`}>
+      <Link key={ymd} href={q({ day: ymd })} className={`cell ${cls} ${ymd === today ? "today" : ""} ${ymd === day ? "sel" : ""}`}>
         {d}<small>{lab}</small>
       </Link>
     );
@@ -103,7 +103,7 @@ async function CalendarContent({ searchParams }: { searchParams: Promise<Params>
     ? grid((ymd, d) => {
         const st = data.statusOf(subject, ymd);
         return (
-          <Link key={ymd} href={q({ day: ymd })} className={`cell st-${st} ${ymd === today ? "today" : ""}`}>
+          <Link key={ymd} href={q({ day: ymd })} className={`cell st-${st} ${ymd === today ? "today" : ""} ${ymd === day ? "sel" : ""}`}>
             {d}<small>{st === "na" ? "" : ST[st].label}</small>
           </Link>
         );
@@ -142,7 +142,7 @@ async function CalendarContent({ searchParams }: { searchParams: Promise<Params>
         <section className="card">
           {seg}
           {mode === "emp" && (
-            <details style={{ marginBottom: 6 }}>
+            <details key={picked?.id ?? "none"} style={{ marginBottom: 6 }}>
               <summary className="row" style={{ listStyle: "none", cursor: "pointer", borderBottom: 0, paddingTop: 4 }}>
                 <span className="chipbox"><Icon name="user" size={20} /></span>
                 <span className="grow">

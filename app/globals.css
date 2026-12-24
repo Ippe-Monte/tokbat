@@ -230,3 +230,4 @@ body:has(.login-root) { background: #fff; }
 body{background:var(--bg)}
 .hdr,.tabbar{box-shadow:0 1px 8px rgba(58,141,201,.08)}
 .tabbar a.on,.tabbar .on{background:var(--brand-soft)}
+.cell.sel{box-shadow:0 0 0 3px var(--brand),0 4px 12px rgba(58,141,201,.35);transform:scale(1.08);position:relative;z-index:1;font-weight:700}
