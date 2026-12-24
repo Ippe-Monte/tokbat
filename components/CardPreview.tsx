@@ -24,11 +24,11 @@ export default async function CardPreview({
       <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, padding: "0 8%", textAlign: "center" }}>
         {photo && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo} alt="" style={{ width: 78, height: 78, borderRadius: "50%", objectFit: "cover", border: "3px solid #FFD9E6" }} />
+          <img src={photo} alt="" style={{ width: "40%", aspectRatio: "1", borderRadius: "50%", objectFit: "cover", border: "3px solid #FFD9E6" }} />
         )}
         {qr ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={qr} alt="QR บัตรพนักงาน" style={{ width: photo ? "52%" : "72%", maxWidth: 220 }} />
+          <img src={qr} alt="QR บัตรพนักงาน" style={{ width: photo ? "44%" : "72%", maxWidth: 220 }} />
         ) : (
           <div style={{ color: "#6B7787", fontSize: 13 }}>ยังไม่มีบัตรที่ใช้งานได้</div>
         )}

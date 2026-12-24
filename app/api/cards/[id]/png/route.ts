@@ -94,31 +94,34 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
 
   const cs = hh + 30;
   const avail = H - 40 - cs;
-  const photoH = photo ? 150 : 0;
+  // Photo is as large as possible (up to 260px across) while the QR stays at least 220px.
+  const pr = photo ? Math.max(55, Math.min(130, Math.floor((avail - 220 - 160 - 20) / 2))) : 0;
+  const photoH = photo ? 2 * pr + 20 : 0;
   let qrY = cs + 10;
-  const qrSize = Math.max(150, Math.min(photo ? 280 : 360, avail - photoH - 215));
+  const qrSize = Math.max(150, Math.min(photo ? 300 : 360, avail - photoH - 160));
   if (photo) {
-    const r = 65, cy = cs + r;
+    const cy = cs + pr;
     g.save();
-    g.beginPath(); g.arc(W / 2, cy, r, 0, Math.PI * 2); g.clip();
-    g.drawImage(photo, W / 2 - r, cy - r, r * 2, r * 2);
+    g.beginPath(); g.arc(W / 2, cy, pr, 0, Math.PI * 2); g.clip();
+    const k = Math.max((pr * 2) / photo.width, (pr * 2) / photo.height);
+    g.drawImage(photo, W / 2 - (photo.width * k) / 2, cy - (photo.height * k) / 2, photo.width * k, photo.height * k);
     g.restore();
-    g.strokeStyle = "#FFD9E6"; g.lineWidth = 6;
-    g.beginPath(); g.arc(W / 2, cy, r, 0, Math.PI * 2); g.stroke();
-    qrY = cs + 2 * r + 20;
+    g.strokeStyle = "#FFD9E6"; g.lineWidth = 8;
+    g.beginPath(); g.arc(W / 2, cy, pr, 0, Math.PI * 2); g.stroke();
+    qrY = cs + photoH;
   }
   const qrPng = await QRCode.toBuffer(String(row.qr_token), { width: 360, margin: 1 });
   const qr = await loadImage(qrPng);
   g.drawImage(qr, (W - qrSize) / 2, qrY, qrSize, qrSize);
 
-  const ty = qrY + qrSize + 60;
+  const ty = qrY + qrSize + 50;
   g.fillStyle = "#1F2937";
   g.font = "44px NotoThaiBold, NotoLatinBold";
   g.fillText(String(row.full_name).slice(0, 40), W / 2, ty);
   g.font = "32px NotoThai, NotoLatin";
   g.fillStyle = "#4B5563";
-  g.fillText(String(row.emp_no), W / 2, ty + 56);
-  if (row.position) g.fillText(String(row.position).slice(0, 40), W / 2, ty + 104);
+  g.fillText(String(row.emp_no), W / 2, ty + 50);
+  if (row.position) g.fillText(String(row.position).slice(0, 40), W / 2, ty + 94);
 
   // Light accent strip at the bottom (blue from the mockup palette).
   g.fillStyle = "#60A5FA";
