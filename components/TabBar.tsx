@@ -3,7 +3,7 @@ import { auth } from "@/auth";
 import { getSql } from "@/lib/db";
 import { MANAGE_ROLES } from "@/lib/me";
 import { effectiveRole } from "@/lib/role";
-import Icon from "@/components/Icon";
+import TabBarClient from "@/components/TabBarClient";
 
 // Bottom navigation for signed-in users who belong to a company.
 // Renders nothing otherwise (no redirects here, the pages handle that).
@@ -30,16 +30,5 @@ export default async function TabBar() {
         { href: "/settings", label: "ตั้งค่า", icon: "gear" },
       ];
 
-  return (
-    <nav className="tabbar" aria-label="เมนูหลัก">
-      {tabs.map((t) => (
-        <Link key={t.href} href={t.href} className="tab">
-          <span className="grid h-7 w-11 place-items-center rounded-[14px]">
-            <Icon name={t.icon} size={22} />
-          </span>
-          <span>{t.label}</span>
-        </Link>
-      ))}
-    </nav>
-  );
+  return <TabBarClient tabs={tabs} />;
 }
