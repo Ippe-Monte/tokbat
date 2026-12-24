@@ -218,3 +218,15 @@ textarea.inp{height:70px;padding:10px 12px;resize:vertical}
 .app-shell { width: 100%; max-width: 440px; margin: 0 auto; min-height: 100vh; position: relative; background: var(--bg); padding-bottom: 96px; }
 .app-shell:has(.login-root) { background: #fff; padding-bottom: 0; }
 body:has(.login-root) { background: #fff; }
+
+/* ===== Pastel theme V.1.08.00: sky blue, pink, mint green, soft yellow ===== */
+:root{--bg:#F3F9FE;--card:#FFFFFF;--ink:#243247;--muted:#6B7C93;--line:#E0ECF7;--brand:#3A8DC9;--brand-soft:#DCEFFC;--ok:#2B8A57;--ok-soft:#D4F5E2;--warn:#8A6A00;--warn-soft:#FFF3A6;--danger:#D4526A;--danger-soft:#FFDDE6;--gray-soft:#E9F1F9;--pink:#FFD9E6;--shadow:0 3px 12px rgba(58,141,201,.10)}
+.pbtn{background:linear-gradient(90deg,#BFE2F7,#D6EEFB)}
+.startbig{background:linear-gradient(160deg,#DCEFFC,#E3F8EC 55%,#FFF3A6)}
+.modebtn.in{background:#CFF3DF;color:#14543A}
+.modebtn.out{background:#FFD6E2;color:#8A2A41}
+.modebtn.in.on{background:#3DB87A;border-color:#2B8A57}
+.modebtn.out.on{background:#EF7A93;border-color:#D4526A}
+body{background:var(--bg)}
+.hdr,.tabbar{box-shadow:0 1px 8px rgba(58,141,201,.08)}
+.tabbar a.on,.tabbar .on{background:var(--brand-soft)}

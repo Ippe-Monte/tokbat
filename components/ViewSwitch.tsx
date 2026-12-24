@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { getSql } from "@/lib/db";
+import { getUserRow } from "@/lib/userRow";
 import { readViewRole, SWITCHER_ROLES } from "@/lib/role";
 import { setViewRole } from "@/app/actions";
 
@@ -13,8 +13,7 @@ const OPTIONS: Array<{ value: string; label: string }> = [
 export default async function ViewSwitch() {
   const session = await auth();
   if (!session?.user?.id) return null;
-  const row = (await getSql()`
-    select role, company_id from app_users where id = ${session.user.id}`)[0];
+  const row = await getUserRow(session.user.id);
   if (!row?.company_id || !SWITCHER_ROLES.includes(String(row.role))) return null;
 
   const preview = await readViewRole(String(row.role));

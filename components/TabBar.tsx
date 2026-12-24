@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { auth } from "@/auth";
-import { getSql } from "@/lib/db";
+import { getUserRow } from "@/lib/userRow";
 import { MANAGE_ROLES } from "@/lib/me";
 import { effectiveRole } from "@/lib/role";
 import TabBarClient from "@/components/TabBarClient";
@@ -10,8 +10,7 @@ import TabBarClient from "@/components/TabBarClient";
 export default async function TabBar() {
   const session = await auth();
   if (!session?.user?.id) return null;
-  const row = (await getSql()`
-    select role, company_id from app_users where id = ${session.user.id}`)[0];
+  const row = await getUserRow(session.user.id);
   if (!row?.company_id) return null;
 
   const manage = MANAGE_ROLES.includes(await effectiveRole(String(row.role)));
