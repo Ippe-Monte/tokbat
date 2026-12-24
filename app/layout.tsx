@@ -6,6 +6,8 @@ import "./globals.css";
 import Splash from "@/components/Splash";
 import TabBar from "@/components/TabBar";
 import ViewSwitch from "@/components/ViewSwitch";
+import AppHeader from "@/components/AppHeader";
+import TourGate from "@/components/TourGate";
 
 export const metadata: Metadata = {
   title: "ตอกบัตร (TokBat)",
@@ -19,10 +21,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Splash />
         <div className="app-shell">
           <Suspense fallback={null}>
+            <AppHeader />
+          </Suspense>
+          <Suspense fallback={null}>
             <ViewSwitch />
           </Suspense>
           {children}
         </div>
+        <Suspense fallback={null}>
+          <TourGate />
+        </Suspense>
         <Suspense fallback={null}>
           <TabBar />
         </Suspense>

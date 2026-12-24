@@ -1,3 +1,4 @@
+import PageBar from "@/components/PageBar";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -37,11 +38,9 @@ async function AuditContent() {
     limit 200`;
 
   return (
-    <main className="mx-auto flex max-w-[440px] flex-col gap-4 px-[14px] pb-6 pt-2">
-      <header className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">ประวัติการแก้ไข</h1>
-        <Link href="/" className="text-sm text-[var(--brand)]">กลับหน้าแรก</Link>
-      </header>
+    <main className="mx-auto flex flex-col gap-0 pb-6">
+      <PageBar title="ประวัติการแก้ไข" back="/" />
+      <div className="px-3.5 pt-2 flex flex-col gap-3">
       {rows.length === 0 && <p className="text-sm text-[var(--muted)]">ยังไม่มีประวัติ</p>}
       <ul className="flex flex-col gap-2">
         {(rows as Record<string, any>[]).map((r, i) => (
@@ -55,6 +54,7 @@ async function AuditContent() {
           </li>
         ))}
       </ul>
+    </div>
     </main>
   );
 }

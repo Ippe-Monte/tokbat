@@ -363,3 +363,9 @@ export async function setViewRole(formData: FormData) {
   }
   revalidatePath("/", "layout");
 }
+
+export async function resetOnboarding() {
+  const userId = await requireUserId();
+  await getSql()`update app_users set onboarded_at = null where id = ${userId}`;
+  revalidatePath("/", "layout");
+}

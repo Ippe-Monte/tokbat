@@ -1,3 +1,4 @@
+import PageBar from "@/components/PageBar";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -48,10 +49,8 @@ async function EmployeeDetail({
 
   return (
     <main className="mx-auto flex max-w-[440px] flex-col gap-5 px-[14px] pb-6 pt-2">
-      <header className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">{String(emp.emp_no)}</h1>
-        <Link href="/employees" className="text-sm text-[var(--brand)]">กลับรายชื่อ</Link>
-      </header>
+      <PageBar title="รายละเอียดพนักงาน" back="/employees" />
+      <div className="px-3.5 pt-2 flex flex-col gap-3">
 
       {error && ERRORS[error] && (
         <p className="rounded-xl bg-[var(--danger-soft)] p-3 text-sm text-[var(--danger)]">{ERRORS[error]}</p>
@@ -98,6 +97,7 @@ async function EmployeeDetail({
           ))}
         </ul>
       </section>
+    </div>
     </main>
   );
 }

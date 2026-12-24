@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { getSql } from "@/lib/db";
 import { MANAGE_ROLES } from "@/lib/me";
 import { effectiveRole } from "@/lib/role";
+import Icon from "@/components/Icon";
 
 // Bottom navigation for signed-in users who belong to a company.
 // Renders nothing otherwise (no redirects here, the pages handle that).
@@ -14,19 +15,28 @@ export default async function TabBar() {
   if (!row?.company_id) return null;
 
   const manage = MANAGE_ROLES.includes(await effectiveRole(String(row.role)));
-  const tabs = [
-    { href: "/", label: "หน้าแรก", icon: "⌂", show: true },
-    { href: "/kiosk", label: "ลงเวลา", icon: "▣", show: manage },
-    { href: "/calendar", label: "ปฏิทิน", icon: "▦", show: true },
-    { href: "/employees", label: "พนักงาน", icon: "☰", show: manage },
-    { href: "/settings", label: "ตั้งค่า", icon: "⚙", show: true },
-  ].filter((t) => t.show);
+  const tabs = manage
+    ? [
+        { href: "/kiosk", label: "ตู้สแกน", icon: "scan" },
+        { href: "/employees", label: "บัตร", icon: "card" },
+        { href: "/calendar", label: "ปฏิทิน", icon: "cal" },
+        { href: "/attendance", label: "ประวัติ", icon: "list" },
+        { href: "/settings", label: "ตั้งค่า", icon: "gear" },
+      ]
+    : [
+        { href: "/mycard", label: "บัตรของฉัน", icon: "card" },
+        { href: "/calendar", label: "ปฏิทิน", icon: "cal" },
+        { href: "/myhistory", label: "ประวัติ", icon: "list" },
+        { href: "/settings", label: "ตั้งค่า", icon: "gear" },
+      ];
 
   return (
     <nav className="tabbar" aria-label="เมนูหลัก">
       {tabs.map((t) => (
         <Link key={t.href} href={t.href} className="tab">
-          <span className="text-base">{t.icon}</span>
+          <span className="grid h-7 w-11 place-items-center rounded-[14px]">
+            <Icon name={t.icon} size={22} />
+          </span>
           <span>{t.label}</span>
         </Link>
       ))}

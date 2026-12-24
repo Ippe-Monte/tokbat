@@ -1,3 +1,4 @@
+import PageBar from "@/components/PageBar";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -37,11 +38,9 @@ async function AttendanceContent({
     order by e.emp_no`;
 
   return (
-    <main className="mx-auto flex max-w-[440px] flex-col gap-4 px-[14px] pb-6 pt-2">
-      <header className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">การเข้างาน</h1>
-        <Link href="/" className="text-sm text-[var(--brand)]">กลับหน้าแรก</Link>
-      </header>
+    <main className="mx-auto flex flex-col gap-0 pb-6">
+      <PageBar title="ประวัติการเข้างาน" />
+      <div className="px-3.5 pt-2 flex flex-col gap-3">
       <form className="flex gap-2">
         <input type="date" name="date" defaultValue={date} className="flex-1 rounded-xl border border-[var(--line)] px-3 py-2" />
         <button type="submit" className="rounded-xl bg-[var(--brand)] px-4 py-2 text-sm text-white">ดู</button>
@@ -74,6 +73,7 @@ async function AttendanceContent({
           );
         })}
       </ul>
+    </div>
     </main>
   );
 }
