@@ -43,21 +43,21 @@ async function SettingsContent({
   const hasCompany = Boolean(me?.company_name);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-6 p-6">
+    <main className="mx-auto flex max-w-[440px] flex-col gap-6 px-[14px] pb-6 pt-2">
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">ตั้งค่า</h1>
-        <Link href="/" className="text-sm text-blue-600">กลับหน้าแรก</Link>
+        <Link href="/" className="text-sm text-[var(--brand)]">กลับหน้าแรก</Link>
       </header>
 
       {error && ERRORS[error] && (
-        <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{ERRORS[error]}</p>
+        <p className="rounded-xl bg-[var(--danger-soft)] p-3 text-sm text-[var(--danger)]">{ERRORS[error]}</p>
       )}
 
       {hasCompany ? (
         <>
-          <section className="rounded-2xl border border-gray-200 p-4">
+          <section className="card p-4">
             <p className="font-medium">{me.company_name}</p>
-            <p className="text-sm text-gray-600">บทบาท: {me.role}</p>
+            <p className="text-sm text-[var(--muted)]">บทบาท: {me.role}</p>
           </section>
           {(me.role === "owner" || me.role === "admin") && (
             <InviteCodes companyId={String(me.company_id)} role={me.role} />
@@ -65,22 +65,22 @@ async function SettingsContent({
         </>
       ) : (
         <>
-          <section className="flex flex-col gap-3 rounded-2xl border border-gray-200 p-4">
+          <section className="flex flex-col gap-3 card p-4">
             <h2 className="font-semibold">สร้างบริษัท</h2>
             <form action={createCompany} className="flex flex-col gap-3">
               <input name="name" placeholder="ชื่อบริษัท" required
-                className="rounded-xl border border-gray-300 px-4 py-3" />
+                className="rounded-xl border border-[var(--line)] px-4 py-3" />
               <input name="address" placeholder="ที่อยู่ (ไม่บังคับ)"
-                className="rounded-xl border border-gray-300 px-4 py-3" />
+                className="rounded-xl border border-[var(--line)] px-4 py-3" />
               <input name="phone" placeholder="โทรศัพท์ (ไม่บังคับ)"
-                className="rounded-xl border border-gray-300 px-4 py-3" />
-              <button type="submit" className="rounded-xl bg-blue-600 px-4 py-3 font-medium text-white">
+                className="rounded-xl border border-[var(--line)] px-4 py-3" />
+              <button type="submit" className="rounded-xl bg-[var(--brand)] px-4 py-3 font-medium text-white">
                 สร้างบริษัท
               </button>
             </form>
           </section>
 
-          <section className="flex flex-col gap-3 rounded-2xl border border-gray-200 p-4">
+          <section className="flex flex-col gap-3 card p-4">
             <h2 className="font-semibold">เข้าร่วมบริษัท</h2>
             <JoinCompanyForm />
           </section>
@@ -91,7 +91,7 @@ async function SettingsContent({
         "use server";
         await signOut({ redirectTo: "/login" });
       }}>
-        <button type="submit" className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm">
+        <button type="submit" className="w-full rounded-xl border border-[var(--line)] px-4 py-3 text-sm">
           ออกจากระบบ
         </button>
       </form>

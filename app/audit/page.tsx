@@ -37,21 +37,21 @@ async function AuditContent() {
     limit 200`;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-6">
+    <main className="mx-auto flex max-w-[440px] flex-col gap-4 px-[14px] pb-6 pt-2">
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">ประวัติการแก้ไข</h1>
-        <Link href="/" className="text-sm text-blue-600">กลับหน้าแรก</Link>
+        <Link href="/" className="text-sm text-[var(--brand)]">กลับหน้าแรก</Link>
       </header>
-      {rows.length === 0 && <p className="text-sm text-gray-500">ยังไม่มีประวัติ</p>}
+      {rows.length === 0 && <p className="text-sm text-[var(--muted)]">ยังไม่มีประวัติ</p>}
       <ul className="flex flex-col gap-2">
         {(rows as Record<string, any>[]).map((r, i) => (
-          <li key={i} className="rounded-xl border border-gray-200 p-3 text-sm">
+          <li key={i} className="rounded-xl border border-[var(--line)] p-3 text-sm">
             <p className="font-medium">{ACTION_LABEL[String(r.action)] ?? String(r.action)}</p>
-            <p className="text-xs text-gray-600">
+            <p className="text-xs text-[var(--muted)]">
               {new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" }).format(new Date(r.created_at))}
               {" · "}{String(r.actor)}
             </p>
-            {r.target_id && <p className="text-xs text-gray-500">{String(r.target_type)}: {String(r.target_id)}</p>}
+            {r.target_id && <p className="text-xs text-[var(--muted)]">{String(r.target_type)}: {String(r.target_id)}</p>}
           </li>
         ))}
       </ul>

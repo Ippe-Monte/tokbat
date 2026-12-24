@@ -38,33 +38,33 @@ export default async function InviteCodes({
   );
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-gray-200 p-4">
+    <section className="flex flex-col gap-4 card p-4">
       <h2 className="font-semibold">รหัสเชิญ</h2>
 
       <form action={createInvite} className="flex flex-col gap-3">
-        <select name="role" defaultValue="employee" className="rounded-xl border border-gray-300 px-4 py-3">
+        <select name="role" defaultValue="employee" className="rounded-xl border border-[var(--line)] px-4 py-3">
           {roles.map((r) => (
             <option key={r} value={r}>{ROLE_LABEL[r]}</option>
           ))}
         </select>
-        <select name="days" defaultValue="0" className="rounded-xl border border-gray-300 px-4 py-3">
+        <select name="days" defaultValue="0" className="rounded-xl border border-[var(--line)] px-4 py-3">
           <option value="0">ไม่หมดอายุ</option>
           <option value="7">หมดอายุใน 7 วัน</option>
           <option value="30">หมดอายุใน 30 วัน</option>
         </select>
-        <button type="submit" className="rounded-xl bg-blue-600 px-4 py-3 font-medium text-white">
+        <button type="submit" className="rounded-xl bg-[var(--brand)] px-4 py-3 font-medium text-white">
           สร้างรหัสเชิญ
         </button>
       </form>
 
-      {items.length === 0 && <p className="text-sm text-gray-500">ยังไม่มีรหัสเชิญ</p>}
+      {items.length === 0 && <p className="text-sm text-[var(--muted)]">ยังไม่มีรหัสเชิญ</p>}
 
       <ul className="flex flex-col gap-3">
         {items.map((it) => (
-          <li key={it.id} className="flex flex-col gap-2 rounded-xl border border-gray-200 p-3">
+          <li key={it.id} className="flex flex-col gap-2 rounded-xl border border-[var(--line)] p-3">
             <div className="flex items-center justify-between">
               <span className="font-mono text-lg tracking-widest">{it.active ? it.code : "••••••••"}</span>
-              <span className="text-xs text-gray-600">{ROLE_LABEL[it.role]} · {it.status}</span>
+              <span className="text-xs text-[var(--muted)]">{ROLE_LABEL[it.role]} · {it.status}</span>
             </div>
             {it.qr && (
               // eslint-disable-next-line @next/next/no-img-element
@@ -73,7 +73,7 @@ export default async function InviteCodes({
             {it.active && (
               <form action={revokeInvite}>
                 <input type="hidden" name="id" value={String(it.id)} />
-                <button type="submit" className="w-full rounded-xl border border-red-300 px-3 py-2 text-sm text-red-600">
+                <button type="submit" className="w-full rounded-xl border border-[var(--danger)] px-3 py-2 text-sm text-[var(--danger)]">
                   ยกเลิกรหัสนี้
                 </button>
               </form>

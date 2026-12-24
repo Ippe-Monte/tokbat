@@ -47,41 +47,41 @@ async function EmployeeDetail({
   const active = emp.status === "active";
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-5 p-6">
+    <main className="mx-auto flex max-w-[440px] flex-col gap-5 px-[14px] pb-6 pt-2">
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">{String(emp.emp_no)}</h1>
-        <Link href="/employees" className="text-sm text-blue-600">กลับรายชื่อ</Link>
+        <Link href="/employees" className="text-sm text-[var(--brand)]">กลับรายชื่อ</Link>
       </header>
 
       {error && ERRORS[error] && (
-        <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{ERRORS[error]}</p>
+        <p className="rounded-xl bg-[var(--danger-soft)] p-3 text-sm text-[var(--danger)]">{ERRORS[error]}</p>
       )}
 
-      <p className="text-sm text-gray-600">
+      <p className="text-sm text-[var(--muted)]">
         สถานะ: {active ? "กำลังทำงาน" : "ลาออกแล้ว"}
         {emp.start_date && ` · เริ่มงาน ${String(emp.start_date).slice(0, 10)}`}
         {emp.resigned_at && ` · ลาออก ${String(emp.resigned_at).slice(0, 10)}`}
       </p>
 
       {active && canEdit && (
-        <form action={updateEmployee} className="flex flex-col gap-3 rounded-2xl border border-gray-200 p-4">
+        <form action={updateEmployee} className="flex flex-col gap-3 card p-4">
           <input type="hidden" name="id" value={id} />
           <label className="text-sm">ชื่อ-นามสกุล
             <input name="full_name" defaultValue={String(emp.full_name)} required
-              className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2" />
+              className="mt-1 w-full rounded-xl border border-[var(--line)] px-3 py-2" />
           </label>
           <label className="text-sm">ตำแหน่ง
             <input name="position" defaultValue={emp.position ? String(emp.position) : ""}
-              className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2" />
+              className="mt-1 w-full rounded-xl border border-[var(--line)] px-3 py-2" />
           </label>
-          <button type="submit" className="rounded-xl bg-blue-600 px-4 py-2 text-sm text-white">บันทึก</button>
+          <button type="submit" className="rounded-xl bg-[var(--brand)] px-4 py-2 text-sm text-white">บันทึก</button>
         </form>
       )}
 
       {active && canEdit && (
         <form action={resignEmployee}>
           <input type="hidden" name="id" value={id} />
-          <button type="submit" className="w-full rounded-xl border border-red-300 px-4 py-2 text-sm text-red-600">
+          <button type="submit" className="w-full rounded-xl border border-[var(--danger)] px-4 py-2 text-sm text-[var(--danger)]">
             บันทึกการลาออก (ยกเลิกบัตรทั้งหมด)
           </button>
         </form>
@@ -89,7 +89,7 @@ async function EmployeeDetail({
 
       <section className="flex flex-col gap-2">
         <h2 className="font-semibold">ประวัติพนักงาน</h2>
-        {history.length === 0 && <p className="text-sm text-gray-500">ยังไม่มีประวัติ</p>}
+        {history.length === 0 && <p className="text-sm text-[var(--muted)]">ยังไม่มีประวัติ</p>}
         <ul className="flex flex-col gap-1 text-sm">
           {(history as Record<string, any>[]).map((h, i) => (
             <li key={i}>

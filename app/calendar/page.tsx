@@ -65,23 +65,23 @@ async function CalendarContent({
   const visibleDays = days.filter((d) => d <= today);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-5 p-6">
+    <main className="mx-auto flex max-w-[440px] flex-col gap-5 px-[14px] pb-6 pt-2">
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">ปฏิทินทีม</h1>
-        <Link href="/" className="text-sm text-blue-600">กลับหน้าแรก</Link>
+        <Link href="/" className="text-sm text-[var(--brand)]">กลับหน้าแรก</Link>
       </header>
 
       <form className="flex gap-2">
-        <input type="month" name="month" defaultValue={month} className="flex-1 rounded-xl border border-gray-300 px-3 py-2" />
-        <button type="submit" className="rounded-xl bg-blue-600 px-4 py-2 text-sm text-white">ดู</button>
+        <input type="month" name="month" defaultValue={month} className="flex-1 rounded-xl border border-[var(--line)] px-3 py-2" />
+        <button type="submit" className="rounded-xl bg-[var(--brand)] px-4 py-2 text-sm text-white">ดู</button>
       </form>
 
       {params.error && ERRORS[params.error] && (
-        <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{ERRORS[params.error]}</p>
+        <p className="rounded-xl bg-[var(--danger-soft)] p-3 text-sm text-[var(--danger)]">{ERRORS[params.error]}</p>
       )}
 
       <ul className="flex flex-col gap-2">
-        {visibleDays.length === 0 && <li className="text-sm text-gray-500">ยังไม่มีวันที่ผ่านมาในเดือนนี้</li>}
+        {visibleDays.length === 0 && <li className="text-sm text-[var(--muted)]">ยังไม่มีวันที่ผ่านมาในเดือนนี้</li>}
         {visibleDays.map((d) => {
           const weekday = weekdayOf(d);
           const holiday = holidayByDay.get(d);
@@ -91,15 +91,15 @@ async function CalendarContent({
             .map((e) => String(e.full_name))
             .filter((n) => !present.has(n));
           return (
-            <li key={d} className="rounded-2xl border border-gray-200 p-3">
+            <li key={d} className="card p-3">
               <div className="flex justify-between text-sm">
                 <span className="font-medium">{Number(d.slice(8))} ({THAI_WEEKDAYS[weekday]})</span>
-                <span className="text-gray-600">{holiday ?? (off ? "วันหยุด" : "")}</span>
+                <span className="text-[var(--muted)]">{holiday ?? (off ? "วันหยุด" : "")}</span>
               </div>
               {!off && (
                 <div className="mt-2 flex flex-col gap-1 text-xs">
                   <p><span className="text-green-700">มา ({present.size}):</span> {[...present].join(", ") || "-"}</p>
-                  <p><span className="text-red-600">ไม่มา ({absent.length}):</span> {absent.join(", ") || "-"}</p>
+                  <p><span className="text-[var(--danger)]">ไม่มา ({absent.length}):</span> {absent.join(", ") || "-"}</p>
                 </div>
               )}
             </li>
@@ -108,7 +108,7 @@ async function CalendarContent({
       </ul>
 
       {ADMIN_ROLES.includes(me.role) && (
-        <section className="flex flex-col gap-4 rounded-2xl border border-gray-200 p-4">
+        <section className="flex flex-col gap-4 card p-4">
           <h2 className="font-semibold">วันทำงานประจำสัปดาห์</h2>
           <div className="grid grid-cols-7 gap-1 text-center text-xs">
             {THAI_WEEKDAYS.map((label, wd) => {
@@ -117,7 +117,7 @@ async function CalendarContent({
                 <form key={wd} action={setWeekday}>
                   <input type="hidden" name="weekday" value={wd} />
                   <input type="hidden" name="is_workday" value={String(!on)} />
-                  <button type="submit" className={`w-full rounded-lg py-2 ${on ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-500"}`}>
+                  <button type="submit" className={`w-full rounded-lg py-2 ${on ? "bg-green-100 text-green-800" : "bg-gray-100 text-[var(--muted)]"}`}>
                     {label}
                   </button>
                 </form>
@@ -127,9 +127,9 @@ async function CalendarContent({
 
           <h2 className="font-semibold">วันหยุดบริษัท</h2>
           <form action={addHoliday} className="flex flex-col gap-2">
-            <input type="date" name="day" required className="rounded-xl border border-gray-300 px-3 py-2" />
-            <input name="name" placeholder="ชื่อวันหยุด" required className="rounded-xl border border-gray-300 px-3 py-2" />
-            <button type="submit" className="rounded-xl bg-blue-600 px-4 py-2 text-sm text-white">เพิ่มวันหยุด</button>
+            <input type="date" name="day" required className="rounded-xl border border-[var(--line)] px-3 py-2" />
+            <input name="name" placeholder="ชื่อวันหยุด" required className="rounded-xl border border-[var(--line)] px-3 py-2" />
+            <button type="submit" className="rounded-xl bg-[var(--brand)] px-4 py-2 text-sm text-white">เพิ่มวันหยุด</button>
           </form>
           <ul className="flex flex-col gap-2 text-sm">
             {(holidays as Record<string, any>[]).map((h) => (
@@ -137,7 +137,7 @@ async function CalendarContent({
                 <span>{String(h.day).slice(0, 10)} {String(h.name)}</span>
                 <form action={deleteHoliday}>
                   <input type="hidden" name="id" value={String(h.id)} />
-                  <button type="submit" className="text-xs text-red-600">ลบ</button>
+                  <button type="submit" className="text-xs text-[var(--danger)]">ลบ</button>
                 </form>
               </li>
             ))}

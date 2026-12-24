@@ -57,11 +57,11 @@ export default function JoinCompanyForm() {
     <div className="flex flex-col gap-3">
       <div className="flex gap-2 text-sm">
         <button type="button" onClick={() => setMode("type")}
-          className={`flex-1 rounded-xl px-3 py-2 ${mode === "type" ? "bg-blue-600 text-white" : "border border-gray-300"}`}>
+          className={`flex-1 rounded-xl px-3 py-2 ${mode === "type" ? "bg-[var(--brand)] text-white" : "border border-[var(--line)]"}`}>
           กรอกรหัส
         </button>
         <button type="button" onClick={() => setMode("scan")}
-          className={`flex-1 rounded-xl px-3 py-2 ${mode === "scan" ? "bg-blue-600 text-white" : "border border-gray-300"}`}>
+          className={`flex-1 rounded-xl px-3 py-2 ${mode === "scan" ? "bg-[var(--brand)] text-white" : "border border-[var(--line)]"}`}>
           สแกน QR
         </button>
       </div>
@@ -69,14 +69,14 @@ export default function JoinCompanyForm() {
       {mode === "scan" && (
         <div>
           <div id="qr-reader" className="overflow-hidden rounded-xl" />
-          {scanError && <p className="mt-2 text-sm text-red-600">{scanError}</p>}
+          {scanError && <p className="mt-2 text-sm text-[var(--danger)]">{scanError}</p>}
         </div>
       )}
 
       <form ref={formRef} action={joinCompany} className="flex flex-col gap-3">
         <input ref={inputRef} name="code" placeholder="รหัสเชิญ" required
-          className="rounded-xl border border-gray-300 px-4 py-3" />
-        <button type="submit" className="rounded-xl bg-blue-600 px-4 py-3 font-medium text-white">
+          className="rounded-xl border border-[var(--line)] px-4 py-3" />
+        <button type="submit" className="rounded-xl bg-[var(--brand)] px-4 py-3 font-medium text-white">
           เข้าร่วมบริษัท
         </button>
       </form>

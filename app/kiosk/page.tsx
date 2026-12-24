@@ -16,10 +16,10 @@ async function KioskGate() {
   const me = await getMe();
   if (!MANAGE_ROLES.includes(me.role)) redirect("/");
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-6">
+    <main className="mx-auto flex max-w-[440px] flex-col gap-4 px-[14px] pb-6 pt-2">
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">ลงเวลา</h1>
-        <Link href="/" className="text-sm text-blue-600">กลับหน้าแรก</Link>
+        <Link href="/" className="text-sm text-[var(--brand)]">กลับหน้าแรก</Link>
       </header>
       <KioskScanner />
     </main>

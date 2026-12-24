@@ -55,27 +55,27 @@ async function EmployeesContent({
   );
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-6">
+    <main className="mx-auto flex max-w-[440px] flex-col gap-4 px-[14px] pb-6 pt-2">
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">พนักงาน</h1>
-        <Link href="/" className="text-sm text-blue-600">กลับหน้าแรก</Link>
+        <Link href="/" className="text-sm text-[var(--brand)]">กลับหน้าแรก</Link>
       </header>
 
       {error && ERRORS[error] && (
-        <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{ERRORS[error]}</p>
+        <p className="rounded-xl bg-[var(--danger-soft)] p-3 text-sm text-[var(--danger)]">{ERRORS[error]}</p>
       )}
 
-      {items.length === 0 && <p className="text-sm text-gray-500">ยังไม่มีพนักงาน</p>}
+      {items.length === 0 && <p className="text-sm text-[var(--muted)]">ยังไม่มีพนักงาน</p>}
 
       <ul className="flex flex-col gap-3">
         {items.map((e) => (
-          <li key={e.id} className="flex flex-col gap-2 rounded-2xl border border-gray-200 p-4">
+          <li key={e.id} className="flex flex-col gap-2 card p-4">
             <Link href={`/employees/${e.id}`} className="flex items-center justify-between">
               <div>
                 <p className="font-medium">{e.full_name}</p>
-                <p className="text-xs text-gray-600">{e.emp_no} · {e.status === "active" ? "กำลังทำงาน" : "ลาออกแล้ว"}</p>
+                <p className="text-xs text-[var(--muted)]">{e.emp_no} · {e.status === "active" ? "กำลังทำงาน" : "ลาออกแล้ว"}</p>
               </div>
-              <span className="text-xs text-blue-600">รายละเอียด</span>
+              <span className="text-xs text-[var(--brand)]">รายละเอียด</span>
             </Link>
             {e.status === "active" && (
               e.qr ? (
@@ -84,13 +84,13 @@ async function EmployeesContent({
                   <img src={e.qr} alt={`QR ${e.emp_no}`} width={140} height={140} className="mx-auto" />
                   {ADMIN_ROLES.includes(me.role) && e.card_id && (
                     <a href={`/api/cards/${e.card_id}/png`}
-                      className="w-full rounded-xl border border-gray-300 px-3 py-2 text-center text-sm">
+                      className="w-full rounded-xl border border-[var(--line)] px-3 py-2 text-center text-sm">
                       ดาวน์โหลดบัตร PNG
                     </a>
                   )}
                   <form action={revokeCard}>
                     <input type="hidden" name="id" value={e.card_id} />
-                    <button type="submit" className="w-full rounded-xl border border-red-300 px-3 py-2 text-sm text-red-600">
+                    <button type="submit" className="w-full rounded-xl border border-[var(--danger)] px-3 py-2 text-sm text-[var(--danger)]">
                       ยกเลิกบัตร
                     </button>
                   </form>
@@ -98,7 +98,7 @@ async function EmployeesContent({
               ) : (
                 <form action={issueCard}>
                   <input type="hidden" name="employee_id" value={e.id} />
-                  <button type="submit" className="w-full rounded-xl bg-blue-600 px-3 py-2 text-sm font-medium text-white">
+                  <button type="submit" className="w-full rounded-xl bg-[var(--brand)] px-3 py-2 text-sm font-medium text-white">
                     ออกบัตรพนักงาน
                   </button>
                 </form>

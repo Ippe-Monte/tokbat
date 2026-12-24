@@ -75,7 +75,7 @@ export default function KioskScanner() {
             setCameraError(null);
             setScanning(true);
           }}
-          className="rounded-3xl bg-blue-600 px-6 py-12 text-2xl font-semibold text-white shadow"
+          className="start-big rounded-3xl px-6 py-12 text-2xl font-bold shadow"
         >
           เริ่มสแกน
         </button>
@@ -85,13 +85,13 @@ export default function KioskScanner() {
           <button
             type="button"
             onClick={() => setScanning(false)}
-            className="rounded-xl border border-gray-300 px-4 py-3 text-sm"
+            className="rounded-xl border border-[var(--line)] px-4 py-3 text-sm"
           >
             หยุดสแกน
           </button>
         </>
       )}
-      {cameraError && <p className="text-sm text-red-600">{cameraError}</p>}
+      {cameraError && <p className="text-sm text-[var(--danger)]">{cameraError}</p>}
       {shown && (
         <p key={shown.id} role="status" className={`rounded-xl p-4 text-center font-medium ${toneClass}`}>
           {shown.text}

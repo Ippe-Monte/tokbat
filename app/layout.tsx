@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import "@fontsource/noto-sans-thai/400.css";
+import "@fontsource/noto-sans-thai/700.css";
 import "./globals.css";
+import Splash from "@/components/Splash";
+import TabBar from "@/components/TabBar";
 
 export const metadata: Metadata = {
   title: "ตอกบัตร (TokBat)",
@@ -9,7 +14,15 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="th" className="h-full antialiased">
-      <body className="flex min-h-full flex-col font-sans">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <Splash />
+        <div className="app-shell">
+          {children}
+        </div>
+        <Suspense fallback={null}>
+          <TabBar />
+        </Suspense>
+      </body>
     </html>
   );
 }

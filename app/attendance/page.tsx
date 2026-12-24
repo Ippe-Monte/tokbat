@@ -37,18 +37,18 @@ async function AttendanceContent({
     order by e.emp_no`;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-6">
+    <main className="mx-auto flex max-w-[440px] flex-col gap-4 px-[14px] pb-6 pt-2">
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">การเข้างาน</h1>
-        <Link href="/" className="text-sm text-blue-600">กลับหน้าแรก</Link>
+        <Link href="/" className="text-sm text-[var(--brand)]">กลับหน้าแรก</Link>
       </header>
       <form className="flex gap-2">
-        <input type="date" name="date" defaultValue={date} className="flex-1 rounded-xl border border-gray-300 px-3 py-2" />
-        <button type="submit" className="rounded-xl bg-blue-600 px-4 py-2 text-sm text-white">ดู</button>
+        <input type="date" name="date" defaultValue={date} className="flex-1 rounded-xl border border-[var(--line)] px-3 py-2" />
+        <button type="submit" className="rounded-xl bg-[var(--brand)] px-4 py-2 text-sm text-white">ดู</button>
       </form>
       <a
         href={`/api/attendance/export?month=${date.slice(0, 7)}`}
-        className="rounded-xl border border-gray-300 px-4 py-2 text-center text-sm"
+        className="rounded-xl border border-[var(--line)] px-4 py-2 text-center text-sm"
       >
         ส่งออก CSV ของเดือน {date.slice(0, 7)}
       </a>
@@ -62,12 +62,12 @@ async function AttendanceContent({
             : "-";
           const status = !firstIn ? "ไม่มา" : late ? "มาสาย" : "มา";
           return (
-            <li key={String(r.emp_no)} className="rounded-2xl border border-gray-200 p-3">
+            <li key={String(r.emp_no)} className="card p-3">
               <div className="flex justify-between">
                 <span className="font-medium">{String(r.full_name)}</span>
-                <span className="text-xs text-gray-600">{status}</span>
+                <span className="text-xs text-[var(--muted)]">{status}</span>
               </div>
-              <p className="text-xs text-gray-600">
+              <p className="text-xs text-[var(--muted)]">
                 {String(r.emp_no)} · เข้า {hhmm(firstIn)} · ออก {hhmm(firstOut)} · {hours} ชม.
               </p>
             </li>

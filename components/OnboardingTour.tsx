@@ -34,21 +34,21 @@ export default function OnboardingTour({ next }: { next: string }) {
 
   return (
     <div role="dialog" aria-modal="true" aria-label="แนะนำการใช้งาน"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-        <p className="text-xs text-gray-500">
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-[14px] pb-6 pt-2">
+      <div className="w-full max-w-[440px] rounded-2xl bg-white p-6 shadow-xl">
+        <p className="text-xs text-[var(--muted)]">
           {step + 1} / {STEPS.length}
         </p>
         <h2 className="mt-1 text-lg font-semibold">{STEPS[step].title}</h2>
-        <p className="mt-2 text-sm text-gray-700">{STEPS[step].body}</p>
+        <p className="mt-2 text-sm text-[var(--ink)]">{STEPS[step].body}</p>
         <div className="mt-6 flex items-center justify-between gap-3">
           <button type="button" onClick={close} disabled={pending}
-            className="px-3 py-2 text-sm text-gray-500">
+            className="px-3 py-2 text-sm text-[var(--muted)]">
             ข้าม
           </button>
           <button type="button" disabled={pending}
             onClick={() => (last ? close() : setStep(step + 1))}
-            className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white">
+            className="rounded-xl bg-[var(--brand)] px-4 py-2 text-sm font-medium text-white">
             {last ? "เริ่มใช้งาน" : "ถัดไป"}
           </button>
         </div>
