@@ -1,8 +1,9 @@
 // App version shown on the login screen and in settings.
 // Rule: patch = small fixes, revision = new or changed screens/flows, major = redesign.
-export const APP_VERSION = "V.1.10.02";
+export const APP_VERSION = "V.1.10.03";
 
 export const CHANGELOG: string[] = [
+  "V.1.10.03 ตู้สแกน: กรอบสแกนตรงกับพื้นที่ที่อ่าน QR จริง",
   "V.1.10.02 รูปพนักงานบนบัตรใหญ่ขึ้นประมาณ 2 เท่า",
   "V.1.10.01 ส่วนแก้ไขรูป (โลโก้ รูปโปรไฟล์ รูปพนักงาน) พับเก็บเอง กดแก้ไขจึงแสดงตัวเลือกรูป",
   "V.1.10.00 โลโก้บนบัตรใหญ่ขึ้น เลือกตำแหน่ง (บน/ซ้าย/ขวา) และขนาดได้, ผู้ดูแลอัปโหลดรูปพนักงานแต่ละคนได้, ชื่อบริษัทยาวขึ้นบรรทัดใหม่บนบัตร PNG",

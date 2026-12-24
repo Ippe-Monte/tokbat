@@ -12,6 +12,8 @@ export default function KioskScanner() {
   const [scanning, setScanning] = useState(false);
   const [shown, setShown] = useState<Shown | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  // Size (px) of the square the scanner really decodes; the on-screen frame uses the same number.
+  const [boxPx, setBoxPx] = useState(220);
   const recentRef = useRef<Map<string, number>>(new Map());
   const counterRef = useRef(0);
 
@@ -27,7 +29,14 @@ export default function KioskScanner() {
       try {
         await s.start(
           { facingMode: "environment" },
-          { fps: 10, qrbox: 240 },
+          {
+            fps: 10,
+            qrbox: (w: number, h: number) => {
+              const size = Math.max(120, Math.floor(Math.min(w, h) * 0.65));
+              setBoxPx(size);
+              return { width: size, height: size };
+            },
+          },
           async (token: string) => {
             // Client-side guard so one card does not fire the server repeatedly.
             const last = recentRef.current.get(token) ?? 0;
@@ -100,9 +109,10 @@ export default function KioskScanner() {
       ) : (
         <>
           <div className="vf">
-            <div id="kiosk-reader" className="absolute inset-0 [&_video]:h-full [&_video]:w-full [&_video]:object-cover" />
-            <div className="frame" />
-            <div className="sl" />
+            <div id="kiosk-reader" />
+            <div className="frame" style={{ width: boxPx, height: boxPx }}>
+              <div className="sl" />
+            </div>
             <div className="lbl">วางบัตร QR ในกรอบ</div>
           </div>
           <div className="card stat">
