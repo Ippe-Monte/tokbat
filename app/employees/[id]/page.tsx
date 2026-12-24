@@ -4,8 +4,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getMe, ADMIN_ROLES, MANAGE_ROLES } from "@/lib/me";
 import { getSql } from "@/lib/db";
-import { issueCard, resignEmployee, revokeCard, setMemberRole, updateEmployee } from "@/app/actions";
+import { issueCard, resignEmployee, revokeCard, setMemberRole, updateEmployee, updateEmployeePhoto } from "@/app/actions";
 import CardPreview from "@/components/CardPreview";
+import ImageUpload from "@/components/ImageUpload";
 import Icon from "@/components/Icon";
 import { thDate } from "@/lib/time";
 
@@ -63,7 +64,7 @@ async function EmployeeDetail({
   const canSubmitRole = memberRole !== null && roleChoices.includes(memberRole) || memberRole === null;
 
   const assets = (await sql`
-    select co.logo_url, u.photo_url from employees e
+    select co.logo_url, co.card_logo_pos, co.card_logo_size, coalesce(e.photo_url, u.photo_url) as photo_url from employees e
     join companies co on co.id = e.company_id
     left join app_users u on u.id = e.user_id
     where e.id = ${id}`)[0] as Record<string, any> | undefined;
@@ -82,7 +83,7 @@ async function EmployeeDetail({
         )}
 
         <div className="card" style={{ padding: "18px 14px" }}>
-          <CardPreview logo={assets?.logo_url ? String(assets.logo_url) : null} photo={assets?.photo_url ? String(assets.photo_url) : null} company={me.companyName} name={String(emp.full_name)} empNo={String(emp.emp_no)}
+          <CardPreview logoPos={String(assets?.card_logo_pos)} logoSize={String(assets?.card_logo_size)} logo={assets?.logo_url ? String(assets.logo_url) : null} photo={assets?.photo_url ? String(assets.photo_url) : null} company={me.companyName} name={String(emp.full_name)} empNo={String(emp.emp_no)}
             position={emp.position ? String(emp.position) : null} token={card && active ? String(card.qr_token) : null} />
         </div>
 
@@ -131,6 +132,13 @@ async function EmployeeDetail({
             </select>
             {canSubmitRole && <button type="submit" className="btn">เปลี่ยนบทบาท</button>}
           </form>
+        )}
+
+        {canEdit && (
+          <div className="card">
+            <h3>รูปพนักงาน (แสดงบนบัตร)</h3>
+            <ImageUpload action={updateEmployeePhoto.bind(null, String(emp.id))} current={assets?.photo_url ? String(assets.photo_url) : null} kind="photo" label="รูปพนักงาน" />
+          </div>
         )}
 
         {active && canEdit && (

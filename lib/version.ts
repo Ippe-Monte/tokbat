@@ -1,8 +1,9 @@
 // App version shown on the login screen and in settings.
 // Rule: patch = small fixes, revision = new or changed screens/flows, major = redesign.
-export const APP_VERSION = "V.1.09.01";
+export const APP_VERSION = "V.1.10.00";
 
 export const CHANGELOG: string[] = [
+  "V.1.10.00 โลโก้บนบัตรใหญ่ขึ้น เลือกตำแหน่ง (บน/ซ้าย/ขวา) และขนาดได้, ผู้ดูแลอัปโหลดรูปพนักงานแต่ละคนได้, ชื่อบริษัทยาวขึ้นบรรทัดใหม่บนบัตร PNG",
   "V.1.09.01 แก้ตัวหนังสือตกขอบในการ์ดโปรไฟล์หน้าตั้งค่า",
   "V.1.09.00 อัปโหลดโลโก้บริษัท (เจ้าของ) และรูปโปรไฟล์ แสดงบนบัตรพนักงานและรูปบัตร PNG",
   "V.1.08.01 ปฏิทิน: เลือกพนักงานแล้วปิดรายชื่อและแสดงปฏิทินทันที, วันที่เลือกมีกรอบเด่นชัด",

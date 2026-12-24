@@ -15,7 +15,7 @@ export default function MyCardPage() {
 async function MyCard() {
   const me = await getMe();
   const card = (await getSql()`
-    select c.qr_token, e.emp_no, e.full_name, e.position, e.status, u.photo_url, co.logo_url
+    select c.qr_token, e.emp_no, e.full_name, e.position, e.status, coalesce(e.photo_url, u.photo_url) as photo_url, co.logo_url, co.card_logo_pos, co.card_logo_size
     from employees e
     left join app_users u on u.id = e.user_id
     left join companies co on co.id = e.company_id
@@ -29,7 +29,7 @@ async function MyCard() {
       <div className="flex flex-col gap-3 px-3.5 pt-2">
         {card ? (
           <div className="card" style={{ padding: "18px 14px" }}>
-            <CardPreview logo={card.logo_url ? String(card.logo_url) : null} photo={card.photo_url ? String(card.photo_url) : null} company={me.companyName} name={String(card.full_name)} empNo={String(card.emp_no)}
+            <CardPreview logoPos={String(card.card_logo_pos)} logoSize={String(card.card_logo_size)} logo={card.logo_url ? String(card.logo_url) : null} photo={card.photo_url ? String(card.photo_url) : null} company={me.companyName} name={String(card.full_name)} empNo={String(card.emp_no)}
               position={card.position ? String(card.position) : null}
               token={card.status === "active" && card.qr_token ? String(card.qr_token) : null} />
             <div style={{ textAlign: "center" }}>

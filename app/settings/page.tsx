@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
 import { getSql } from "@/lib/db";
-import { createCompany, resetOnboarding, setMemberRole, updateCompany, updateCompanyLogo, updateMyPhoto } from "@/app/actions";
+import { createCompany, resetOnboarding, setMemberRole, updateCompany, updateCompanyLogo, updateMyPhoto, updateCardLogoStyle } from "@/app/actions";
 import JoinCompanyForm from "@/components/JoinCompanyForm";
 import ImageUpload from "@/components/ImageUpload";
 import InviteCard from "@/components/InviteCard";
@@ -12,6 +12,7 @@ import PageBar from "@/components/PageBar";
 import Icon from "@/components/Icon";
 import InstallApp from "@/components/InstallApp";
 import { APP_VERSION, CHANGELOG } from "@/lib/version";
+import { logoStyle, LOGO_POS_LABEL, LOGO_SIZE_LABEL } from "@/lib/cardStyle";
 import { effectiveRole } from "@/lib/role";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -64,7 +65,7 @@ async function SettingsContent({
 
   const rows = await getSql()`
     select u.role, u.display_name, u.email, c.id as company_id, c.name as company_name,
-           c.address as company_address, c.phone as company_phone, c.logo_url as company_logo, u.photo_url
+           c.address as company_address, c.phone as company_phone, c.logo_url as company_logo, c.card_logo_pos, c.card_logo_size, u.photo_url
     from app_users u
     left join companies c on c.id = u.company_id
     where u.id = ${session.user.id}`;
@@ -178,6 +179,21 @@ async function SettingsContent({
               <div style={{ marginTop: 12 }}>
                 <div className="lbl2" style={{ marginBottom: 6 }}>โลโก้บริษัท (แสดงบนบัตรพนักงาน)</div>
                 <ImageUpload action={updateCompanyLogo} current={me.company_logo ? String(me.company_logo) : null} kind="logo" label="โลโก้" />
+                <form action={updateCardLogoStyle} style={{ marginTop: 12, display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
+                  <div>
+                    <label className="lbl2">ตำแหน่งโลโก้บนบัตร</label>
+                    <select name="pos" defaultValue={logoStyle(me.card_logo_pos, me.card_logo_size).pos} className="inp">
+                      {Object.entries(LOGO_POS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="lbl2">ขนาดโลโก้</label>
+                    <select name="size" defaultValue={logoStyle(me.card_logo_pos, me.card_logo_size).size} className="inp">
+                      {Object.entries(LOGO_SIZE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
+                  </div>
+                  <button type="submit" className="btn ghost">บันทึกรูปแบบ</button>
+                </form>
               </div>
             )}
             {isOwner && (

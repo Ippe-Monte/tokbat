@@ -3,10 +3,13 @@ import { GlobalFonts, createCanvas, loadImage } from "@napi-rs/canvas";
 import QRCode from "qrcode";
 import { getMe, ADMIN_ROLES } from "@/lib/me";
 import { getSql } from "@/lib/db";
+import { logoStyle } from "@/lib/cardStyle";
 
 // Thai-capable font (Noto Sans Thai, OFL) so names in Thai render instead of boxes.
 const FONT_DIR = path.join(process.cwd(), "node_modules/@fontsource/noto-sans-thai/files");
 GlobalFonts.registerFromPath(path.join(FONT_DIR, "noto-sans-thai-thai-400-normal.woff"), "NotoThai");
+GlobalFonts.registerFromPath(path.join(FONT_DIR, "noto-sans-thai-latin-400-normal.woff"), "NotoLatin");
+GlobalFonts.registerFromPath(path.join(FONT_DIR, "noto-sans-thai-latin-700-normal.woff"), "NotoLatinBold");
 GlobalFonts.registerFromPath(path.join(FONT_DIR, "noto-sans-thai-thai-700-normal.woff"), "NotoThaiBold");
 
 // Owner and admin only: employees cannot download their own card.
@@ -16,7 +19,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const { id } = await ctx.params;
 
   const row = (await getSql()`
-    select c.qr_token, e.emp_no, e.full_name, e.position, co.name as company_name, co.logo_url, u.photo_url
+    select c.qr_token, e.emp_no, e.full_name, e.position, co.name as company_name, co.logo_url, co.card_logo_pos, co.card_logo_size, coalesce(e.photo_url, u.photo_url) as photo_url
     from employee_cards c
     join employees e on e.id = c.employee_id
     join companies co on co.id = e.company_id
@@ -38,25 +41,62 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
 
   g.fillStyle = "#FFFFFF";
   g.fillRect(0, 0, W, H);
-  const hh = logo ? 190 : 150;
+  const ls = logoStyle(row.card_logo_pos, row.card_logo_size);
+  const D = logo ? ls.diameter : 0;
+  const companyName = String(row.company_name);
+  // Wrap the company name (Thai has no spaces, so measure and break by character).
+  g.font = "36px NotoThaiBold, NotoLatinBold";
+  const maxW = logo && ls.pos !== "top" ? W - D - 100 : W - 70;
+  const lines: string[] = [];
+  let cur = "";
+  const push = (piece: string) => {
+    if (g.measureText(cur + piece).width <= maxW || !cur) cur += piece;
+    else { lines.push(cur.trimEnd()); cur = piece; }
+  };
+  for (const word of companyName.split(/(?<= )/)) {
+    if (g.measureText(word).width <= maxW) push(word);
+    else for (const ch of word) push(ch); // a single very long word: break by character
+  }
+  if (cur) lines.push(cur.trimEnd());
+  const shown = lines.slice(0, 3);
+  const textH = shown.length * 48;
+  let hh: number;
+  if (logo && ls.pos === "top") hh = 30 + D + 16 + textH + 24;
+  else if (logo) hh = Math.max(D + 50, textH + 50);
+  else hh = Math.max(150, textH + 60);
   g.fillStyle = "#F87171"; // soft red header band (mockup palette)
   g.fillRect(0, 0, W, hh);
   g.textAlign = "center";
-  if (logo) {
+  const drawLogo = (cx: number, cy: number) => {
+    if (!logo) return;
+    const r = D / 2;
     g.fillStyle = "#FFFFFF";
-    g.beginPath(); g.arc(W / 2, 62, 46, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
     g.save();
-    g.beginPath(); g.arc(W / 2, 62, 42, 0, Math.PI * 2); g.clip();
-    const k = Math.min(84 / logo.width, 84 / logo.height);
-    g.drawImage(logo, W / 2 - (logo.width * k) / 2, 62 - (logo.height * k) / 2, logo.width * k, logo.height * k);
+    g.beginPath(); g.arc(cx, cy, r - 4, 0, Math.PI * 2); g.clip();
+    const k = Math.min((D - 8) / logo.width, (D - 8) / logo.height);
+    g.drawImage(logo, cx - (logo.width * k) / 2, cy - (logo.height * k) / 2, logo.width * k, logo.height * k);
     g.restore();
-  }
+  };
   g.fillStyle = "#FFFFFF";
-  g.font = "36px NotoThaiBold";
-  g.fillText(String(row.company_name).slice(0, 40), W / 2, logo ? 160 : 90);
+  g.font = "36px NotoThaiBold, NotoLatinBold";
+  if (logo && ls.pos === "top") {
+    drawLogo(W / 2, 30 + D / 2);
+    shown.forEach((t, i) => g.fillText(t, W / 2, 30 + D + 16 + 36 + i * 48));
+  } else if (logo) {
+    const left = ls.pos === "left";
+    drawLogo(left ? 30 + D / 2 : W - 30 - D / 2, hh / 2);
+    const tx = left ? 30 + D + 20 + (W - D - 100) / 2 : 20 + (W - D - 100) / 2;
+    shown.forEach((t, i) => g.fillText(t, tx, hh / 2 - textH / 2 + 36 + i * 48 - 6));
+  } else {
+    shown.forEach((t, i) => g.fillText(t, W / 2, hh / 2 - textH / 2 + 36 + i * 48 - 6));
+  }
 
   const cs = hh + 30;
-  let qrY = cs + 10, qrSize = 360;
+  const avail = H - 40 - cs;
+  const photoH = photo ? 150 : 0;
+  let qrY = cs + 10;
+  const qrSize = Math.max(150, Math.min(photo ? 280 : 360, avail - photoH - 215));
   if (photo) {
     const r = 65, cy = cs + r;
     g.save();
@@ -65,7 +105,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     g.restore();
     g.strokeStyle = "#FFD9E6"; g.lineWidth = 6;
     g.beginPath(); g.arc(W / 2, cy, r, 0, Math.PI * 2); g.stroke();
-    qrY = cs + 2 * r + 20; qrSize = 280;
+    qrY = cs + 2 * r + 20;
   }
   const qrPng = await QRCode.toBuffer(String(row.qr_token), { width: 360, margin: 1 });
   const qr = await loadImage(qrPng);
@@ -73,9 +113,9 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
 
   const ty = qrY + qrSize + 60;
   g.fillStyle = "#1F2937";
-  g.font = "44px NotoThaiBold";
+  g.font = "44px NotoThaiBold, NotoLatinBold";
   g.fillText(String(row.full_name).slice(0, 40), W / 2, ty);
-  g.font = "32px NotoThai";
+  g.font = "32px NotoThai, NotoLatin";
   g.fillStyle = "#4B5563";
   g.fillText(String(row.emp_no), W / 2, ty + 56);
   if (row.position) g.fillText(String(row.position).slice(0, 40), W / 2, ty + 104);

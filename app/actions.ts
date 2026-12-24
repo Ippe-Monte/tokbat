@@ -500,3 +500,25 @@ export async function updateMyPhoto(formData: FormData) {
   await getSql()`update app_users set photo_url = ${img} where id = ${userId}`;
   revalidatePath("/", "layout");
 }
+
+export async function updateEmployeePhoto(empId: string, formData: FormData) {
+  const { companyId, role } = await requireMember();
+  if (!["owner", "admin"].includes(role)) redirect("/settings?error=forbidden");
+  const img = cleanImage(formData);
+  if (img === undefined) return;
+  await getSql()`
+    update employees set photo_url = ${img}, updated_at = now()
+    where id = ${empId} and company_id = ${companyId}`;
+  revalidatePath("/", "layout");
+}
+
+// Owner: where the company logo sits on the card header and how big it is.
+export async function updateCardLogoStyle(formData: FormData) {
+  const { companyId, role } = await requireMember();
+  if (role !== "owner") redirect("/settings?error=forbidden");
+  const pos = String(formData.get("pos") ?? "top");
+  const size = String(formData.get("size") ?? "m");
+  if (!["top", "left", "right"].includes(pos) || !["s", "m", "l"].includes(size)) return;
+  await getSql()`update companies set card_logo_pos = ${pos}, card_logo_size = ${size}, updated_at = now() where id = ${companyId}`;
+  revalidatePath("/", "layout");
+}
