@@ -134,3 +134,26 @@ body {
 body:has(.login-root) {
   background: #fff;
 }
+
+/* ---- Kiosk and chips, copied from mockup V.1.04.01 ---- */
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modebtn { height: 72px; border: 3px solid transparent; border-radius: 20px; font-size: 16px; font-weight: 700; cursor: pointer; }
+.modebtn small { display: block; font-size: 11px; font-weight: 600; }
+.modebtn.in { background: #BFE9D0; color: #0F3D26; }
+.modebtn.out { background: #F9CACA; color: #5A1A18; }
+.modebtn.in.on { background: #2E9E63; color: #fff; border-color: #1F7A4B; }
+.modebtn.out.on { background: #D65A5A; color: #fff; border-color: #A83D3D; }
+.startbig { width: 100%; min-height: 200px; border: 0; border-radius: 24px; background: linear-gradient(160deg, #D9EEF9, #FDF0B8); color: #1E2A3A; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; box-shadow: var(--shadow); margin-bottom: 12px; padding: 20px; }
+.startic { width: 96px; height: 96px; border-radius: 30px; background: #fff; color: #2F6F93; display: grid; place-items: center; margin-bottom: 6px; }
+.startt { font-size: 24px; font-weight: 700; }
+.starts { font-size: 13px; color: #4A5563; }
+.vf { position: relative; aspect-ratio: 4 / 3; border-radius: 20px; background: linear-gradient(160deg, #2B3A4F, #16202E); overflow: hidden; margin-bottom: 12px; }
+.vf .frame { position: absolute; left: 20%; right: 20%; top: 16%; bottom: 16%; border: 2px dashed rgba(255, 255, 255, 0.7); border-radius: 16px; }
+.vf .sl { position: absolute; left: 20%; right: 20%; top: 16%; height: 2px; background: #8CE3B5; box-shadow: 0 0 12px #8CE3B5; animation: sl 2.4s linear infinite; }
+.vf .lbl { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; color: #E6EEF6; font-size: 12px; z-index: 2; }
+@keyframes sl { 0% { top: 16%; } 50% { top: 84%; } 100% { top: 16%; } }
+.chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.chip.in { background: var(--ok-soft); color: var(--ok); }
+.chip.out { background: var(--danger-soft); color: var(--danger); }
+.chip.late { background: var(--warn-soft); color: var(--warn); }
+.chip.off { background: var(--gray-soft); color: var(--muted); }

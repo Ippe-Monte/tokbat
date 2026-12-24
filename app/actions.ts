@@ -224,11 +224,12 @@ export async function revokeCard(formData: FormData) {
 // ---- Attendance (kiosk) ----
 export type ScanResult =
   | { ok: true; name: string; empNo: string; direction: "IN" | "OUT"; late: boolean }
-  | { ok: false; reason: "invalid" | "debounce" | "forbidden"; waitSeconds?: number };
+  | { ok: false; reason: "invalid" | "debounce" | "forbidden"; waitSeconds?: number }
+  | { ok: false; reason: "duplicate"; direction: "IN" | "OUT" };
 
 const DEBOUNCE_MS = 3 * 60 * 1000;
 
-export async function recordScan(token: string): Promise<ScanResult> {
+export async function recordScan(token: string, mode: "IN" | "OUT" = "IN"): Promise<ScanResult> {
   const { userId, companyId, role } = await requireMember();
   if (!["owner", "admin", "manager"].includes(role)) return { ok: false, reason: "forbidden" };
 
@@ -253,8 +254,11 @@ export async function recordScan(token: string): Promise<ScanResult> {
       return { ok: false, reason: "debounce", waitSeconds: Math.ceil((DEBOUNCE_MS - ago) / 1000) };
     }
   }
-  // Alternate IN/OUT within the day; the first scan of a new day is IN.
-  const direction: "IN" | "OUT" = last?.today && last.direction === "IN" ? "OUT" : "IN";
+  // The kiosk mode decides the direction; the same direction twice in a row on the same day is refused.
+  const direction: "IN" | "OUT" = mode === "OUT" ? "OUT" : "IN";
+  if (last?.today && last.direction === direction) {
+    return { ok: false, reason: "duplicate", direction };
+  }
   const now = new Date();
   await sql`
     insert into attendance_logs (company_id, employee_id, direction, scanned_at, recorded_by)
