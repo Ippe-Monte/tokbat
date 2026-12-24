@@ -125,3 +125,12 @@ body {
   background: linear-gradient(135deg, #A9D6EE, #C5E4F5);
   color: #1E2A3A;
 }
+
+/* Login screen: white full-bleed like the mockup's body.auth */
+.app-shell:has(.login-root) {
+  background: #fff;
+  padding-bottom: 0;
+}
+body:has(.login-root) {
+  background: #fff;
+}
