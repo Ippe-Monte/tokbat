@@ -401,3 +401,43 @@ export async function resetOnboarding() {
   await getSql()`update app_users set onboarded_at = null where id = ${userId}`;
   revalidatePath("/", "layout");
 }
+
+export async function updateCompany(formData: FormData) {
+  const { userId, companyId, role } = await requireMember();
+  if (role !== "owner") redirect("/settings?error=forbidden");
+  const name = String(formData.get("name") ?? "").trim();
+  const address = String(formData.get("address") ?? "").trim() || null;
+  const phone = String(formData.get("phone") ?? "").trim() || null;
+  if (!name) redirect("/settings?error=name");
+
+  const sql = getSql();
+  await sql`
+    update companies set name = ${name}, address = ${address}, phone = ${phone}, updated_at = now()
+    where id = ${companyId}`;
+  await sql`
+    insert into audit_logs (company_id, actor_id, action, target_type, target_id, detail)
+    values (${companyId}, ${userId}, 'company.update', 'company', ${String(companyId)},
+            ${JSON.stringify({ name, address, phone })}::jsonb)`;
+  revalidatePath("/settings");
+}
+
+// "สร้างรหัสใหม่": revoke every active invite code of the company, then create one new code (expires in 30 days).
+export async function regenerateInvite() {
+  const { userId, companyId, role } = await requireMember();
+  if (issuableRoles(role).length === 0) redirect("/settings?error=forbidden");
+
+  const sql = getSql();
+  await sql`
+    update invite_codes set revoked_at = now()
+    where company_id = ${companyId} and revoked_at is null`;
+  const expiresAt = new Date(Date.now() + 30 * 86_400_000).toISOString();
+  const [invite] = await sql`
+    insert into invite_codes (company_id, code, role, created_by, expires_at)
+    values (${companyId}, ${randomInviteCode()}, 'employee', ${userId}, ${expiresAt})
+    returning id`;
+  await sql`
+    insert into audit_logs (company_id, actor_id, action, target_type, target_id, detail)
+    values (${companyId}, ${userId}, 'invite.regenerate', 'invite_code', ${String(invite.id)},
+            ${JSON.stringify({ days: 30 })}::jsonb)`;
+  revalidatePath("/settings");
+}
