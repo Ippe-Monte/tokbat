@@ -54,6 +54,10 @@ async function EmployeeDetail({
   const memberRole = memberRows[0] ? String((memberRows[0] as Record<string, any>).role) : null;
   const canSetRole = canEdit && memberRole !== null && memberRole !== "owner";
   const roleChoices = me.role === "owner" ? ["admin", "manager", "employee"] : ["manager", "employee"];
+  // Show the current role even when this viewer cannot assign it, so the select never
+  // silently defaults to another role and a save cannot change it by accident.
+  const roleOptions = memberRole && !roleChoices.includes(memberRole) ? [memberRole, ...roleChoices] : roleChoices;
+  const canSubmitRole = memberRole !== null && roleChoices.includes(memberRole) || memberRole === null;
 
   return (
     <main className="mx-auto flex max-w-[440px] flex-col gap-5 px-[14px] pb-6 pt-2">
@@ -76,10 +80,14 @@ async function EmployeeDetail({
           <label className="text-sm">บทบาท (ปัจจุบัน: {memberRole && ROLE_OPTIONS[memberRole] ? ROLE_OPTIONS[memberRole] : memberRole})
             <select name="role" defaultValue={memberRole ?? "employee"}
               className="mt-1 w-full rounded-xl border border-[var(--line)] px-3 py-2">
-              {roleChoices.map((r) => <option key={r} value={r}>{ROLE_OPTIONS[r]}</option>)}
+              {roleOptions.map((r) => (
+                <option key={r} value={r} disabled={!roleChoices.includes(r)}>{ROLE_OPTIONS[r] ?? r}</option>
+              ))}
             </select>
           </label>
-          <button type="submit" className="rounded-xl bg-[var(--brand)] px-4 py-2 text-sm text-white">เปลี่ยนบทบาท</button>
+          {canSubmitRole && (
+            <button type="submit" className="rounded-xl bg-[var(--brand)] px-4 py-2 text-sm text-white">เปลี่ยนบทบาท</button>
+          )}
         </form>
       )}
 
