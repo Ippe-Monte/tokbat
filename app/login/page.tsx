@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { signIn } from "@/auth";
 import EmailForm from "./EmailForm";
 
-const VERSION = "V.1.04.01";
+import { APP_VERSION } from "@/lib/version";
 
 const GOOGLE_G = (
   <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
@@ -72,7 +72,7 @@ async function LoginContent({ searchParams }: { searchParams: Promise<{ mode?: s
             <br />
             <span className="text-xs text-[#6B7787] underline">นโยบายความเป็นส่วนตัว</span>
           </div>
-          <div className="mt-[18px] text-[11px] text-[#9AA4B2]">{VERSION}</div>
+          <div className="mt-[18px] text-[11px] text-[#9AA4B2]">{APP_VERSION}</div>
         </div>
       </section>
     </div>

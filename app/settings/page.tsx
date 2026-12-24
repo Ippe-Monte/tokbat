@@ -9,6 +9,7 @@ import InviteCodes from "@/components/InviteCodes";
 import PageBar from "@/components/PageBar";
 import Icon from "@/components/Icon";
 import InstallApp from "@/components/InstallApp";
+import { APP_VERSION } from "@/lib/version";
 import { effectiveRole } from "@/lib/role";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -134,6 +135,8 @@ async function SettingsContent({
         <section className="card divide-y divide-[var(--line)]">
           <InstallApp />
         </section>
+
+        <div className="text-center text-xs text-[var(--muted)]">เวอร์ชัน {APP_VERSION}</div>
 
         <form action={async () => {
           "use server";

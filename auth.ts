@@ -29,12 +29,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ],
   callbacks: {
     async jwt({ token, profile, user }) {
-      if (user?.id) {
-        // Email/password sign-in: app_users row already exists.
-        token.sub = user.id;
-        return token;
-      }
-      // First Google sign-in: profile.sub is the Google user id, stored as app_users.id.
+      // Google sign-in: profile.sub is the Google user id, stored as app_users.id.
       if (profile?.sub) {
         const sql = getSql();
         const email = String(token.email ?? "").toLowerCase() || null;
@@ -53,7 +48,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
               set email = excluded.email, display_name = excluded.display_name`;
           token.sub = profile.sub;
         }
+        return token;
       }
+      // Email/password sign-in: the app_users row already exists.
+      if (user?.id) token.sub = user.id;
       return token;
     },
     async session({ session, token }) {
