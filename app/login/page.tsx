@@ -33,7 +33,7 @@ async function LoginContent({ searchParams }: { searchParams: Promise<{ mode?: s
         <div className="flex w-full max-w-[360px] flex-col items-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/logo.jpg"
+            src="/icon-192.png"
             alt="โลโก้ ตอกบัตร"
             width={72}
             height={72}

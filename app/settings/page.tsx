@@ -169,7 +169,7 @@ async function SettingsContent({
             <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
               <div className="coprev" style={{ width: 64, height: 64, borderRadius: 16 }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={String(me.company_logo ?? "/logo.jpg")} alt="โลโก้บริษัท" />
+                <img src={String(me.company_logo ?? "/icon-192.png")} alt="โลโก้บริษัท" />
               </div>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 700 }}>{String(me.company_name)}</div>

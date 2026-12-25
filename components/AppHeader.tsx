@@ -13,7 +13,7 @@ export default async function AppHeader() {
     <header className="hdr">
       <div className="brandmini">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.jpg" alt="" />
+        <img src="/icon-192.png" alt="" />
         <div>
           <b>ตอกบัตร</b>
           <small>TokBat by Monte</small>
