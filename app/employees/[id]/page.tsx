@@ -86,16 +86,14 @@ async function EmployeeDetail({
           <p className="rounded-xl bg-[var(--danger-soft)] p-3 text-sm text-[var(--danger)]">{ERRORS[error]}</p>
         )}
 
-        {!isStaff && (
         <div className="card" style={{ padding: "18px 14px" }}>
           <CardPreview logoPos={String(assets?.card_logo_pos)} logoSize={String(assets?.card_logo_size)} logo={assets?.logo_url ? String(assets.logo_url) : null} photo={assets?.photo_url ? String(assets.photo_url) : null} company={me.companyName} name={String(emp.full_name)} empNo={String(emp.emp_no)}
             position={emp.position ? String(emp.position) : null} token={card && active ? String(card.qr_token) : null} />
         </div>
-        )}
 
         <div className="card">
           <h3>ข้อมูลพนักงาน</h3>
-          <div className="row static"><div className="grow"><span className="s">{isStaff ? "สถานะ" : "เลขที่พนักงาน"}</span><span className="t">{isStaff ? "ผู้ดูแล (ไม่มีบัตร ไม่นับเป็นพนักงาน)" : String(emp.emp_no)}</span></div>
+          <div className="row static"><div className="grow"><span className="s">เลขที่พนักงาน</span><span className="t">{String(emp.emp_no)}{isStaff ? " · ไม่นับเป็นพนักงานในการเข้างาน" : ""}</span></div>
             {active ? <span className="chip in">ใช้งาน</span> : <span className="chip off">ออกจากงานแล้ว</span>}</div>
           <div className="row static"><div className="grow"><span className="s">ชื่อ-นามสกุล</span><span className="t">{String(emp.full_name)}</span></div></div>
           <div className="row static"><div className="grow"><span className="s">ตำแหน่ง</span><span className="t">{emp.position ? String(emp.position) : "—"}</span></div></div>
@@ -103,7 +101,7 @@ async function EmployeeDetail({
           {emp.resigned_at && <div className="row static"><div className="grow"><span className="s">วันที่ออกจากงาน</span><span className="t">{thDate(String(emp.resigned_at))}</span></div></div>}
         </div>
 
-        {active && !isStaff && (
+        {active && (
           <div className="card">
             {card ? (
               <>

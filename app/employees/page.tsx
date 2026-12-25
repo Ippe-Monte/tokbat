@@ -64,7 +64,7 @@ async function EmployeesContent({ searchParams }: { searchParams: Promise<Params
               <span className="thumb">{String(e.full_name).charAt(0)}</span>
               <span className="grow">
                 <span className="t">{String(e.full_name)}</span>
-                <span className="s">{e.staff ? "ผู้ดูแล" : String(e.emp_no)}{e.position ? ` · ${String(e.position)}` : ""}{e.status === "active" && !e.has_card && !e.staff ? " · ยังไม่มีบัตร" : ""}</span>
+                <span className="s">{String(e.emp_no)}{e.position ? ` · ${String(e.position)}` : ""}{e.status === "active" && !e.has_card && !e.staff ? " · ยังไม่มีบัตร" : ""}</span>
               </span>
               {e.status === "active" ? <span className="chip in">ใช้งาน</span> : <span className="chip off">ออกจากงานแล้ว</span>}
               <span style={{ color: "var(--muted)" }}><Icon name="right" size={18} /></span>

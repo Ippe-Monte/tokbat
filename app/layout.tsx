@@ -4,6 +4,7 @@ import "@fontsource/noto-sans-thai/400.css";
 import "@fontsource/noto-sans-thai/700.css";
 import "./globals.css";
 import Splash from "@/components/Splash";
+import SwRegister from "@/components/SwRegister";
 import TabBar from "@/components/TabBar";
 import ViewSwitch from "@/components/ViewSwitch";
 import AppHeader from "@/components/AppHeader";
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="th" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
         <Splash />
+        <SwRegister />
         <div className="app-shell">
           <Suspense fallback={null}>
             <AppHeader />

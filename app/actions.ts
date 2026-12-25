@@ -68,8 +68,9 @@ export async function joinCompany(formData: FormData) {
       insert into employees (company_id, emp_no, full_name, start_date, user_id)
       values (
         ${companyId},
-        (select 'EMP' || lpad(coalesce((select min(g) from generate_series(1, (select coalesce(max(substring(emp_no from 4)::int), 0) + 1 from employees where company_id = ${companyId})) g
-            where not exists (select 1 from employees x where x.company_id = ${companyId} and x.emp_no = 'EMP' || lpad(g::text, 3, '0'))), 1)::text, 3, '0')),
+        (select 'EMP' || lpad(coalesce((select min(g) from generate_series(1, (select coalesce(max(substring(emp_no from 4)::int), 0) + 6 from employees where company_id = ${companyId})) g
+            where not exists (select 1 from employees x where x.company_id = ${companyId} and x.emp_no = 'EMP' || lpad(g::text, 3, '0'))
+              and 'EMP' || lpad(g::text, 3, '0') <> all (select unnest(reserved_emp_nos) from companies where id = ${companyId})), 1)::text, 3, '0')),
         ${profile.name}, current_date, ${userId}
       )
       returning id
@@ -146,17 +147,14 @@ export async function setMemberRole(formData: FormData) {
   }
 
   await sql`update app_users set role = ${newRole} where id = ${String(targetUser.id)}`;
-  if (newRole === "admin") {
-    // Admins are not counted as workers: no employee number and no card.
-    await sql`update employees set emp_no = null, updated_at = now() where id = ${employeeId}`;
-    await sql`update employee_cards set revoked_at = now() where employee_id = ${employeeId} and revoked_at is null`;
-  } else {
-    // Back to a counted worker: take the lowest free number (a freed number such as EMP011 is reused).
-    await sql`
-      update employees set emp_no = (select 'EMP' || lpad(coalesce((select min(g) from generate_series(1, (select coalesce(max(substring(emp_no from 4)::int), 0) + 1 from employees where company_id = ${companyId})) g
-            where not exists (select 1 from employees x where x.company_id = ${companyId} and x.emp_no = 'EMP' || lpad(g::text, 3, '0'))), 1)::text, 3, '0')), updated_at = now()
-      where id = ${employeeId} and emp_no is null`;
-  }
+  // Safety net: a member without an employee number (older data) gets the lowest free one.
+  await sql`
+    update employees set emp_no = (
+      select 'EMP' || lpad(coalesce((select min(g) from generate_series(1, (select coalesce(max(substring(emp_no from 4)::int), 0) + 6 from employees where company_id = ${companyId})) g
+        where not exists (select 1 from employees x where x.company_id = ${companyId} and x.emp_no = 'EMP' || lpad(g::text, 3, '0'))
+          and 'EMP' || lpad(g::text, 3, '0') <> all (select unnest(reserved_emp_nos) from companies where id = ${companyId})), 1)::text, 3, '0')),
+      updated_at = now()
+    where id = ${employeeId} and emp_no is null`;
   await sql`
     insert into audit_logs (company_id, actor_id, action, target_type, target_id, detail)
     values (${companyId}, ${userId}, 'member.role', 'employee', ${employeeId},
@@ -197,7 +195,7 @@ export async function issueCard(formData: FormData) {
     select e.id, e.emp_no from employees e
     left join app_users u on u.id = e.user_id
     where e.id = ${employeeId} and e.company_id = ${companyId} and e.status = 'active'
-      and coalesce(u.role, 'employee') not in ('admin', 'owner')`;
+      `;
   if (!employee) redirect("/employees?error=not_found");
 
   // Issuing a new card retires the previous active card for the employee.
