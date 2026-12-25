@@ -18,6 +18,7 @@ export async function GET(request: Request) {
     from attendance_logs l
     join employees e on e.id = l.employee_id
     where l.company_id = ${me.companyId}
+      and not exists (select 1 from app_users u where u.id = e.user_id and u.role in ('owner', 'admin'))
       and to_char(l.scanned_at at time zone ${TZ}, 'YYYY-MM') = ${month}
     group by e.emp_no, e.full_name, e.shift_id, day
     order by day, e.emp_no`;

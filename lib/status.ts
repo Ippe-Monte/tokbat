@@ -45,7 +45,11 @@ export async function loadMonth(companyId: string, month: string): Promise<Month
   const [emps, hols, sched, types, logs, cfg] = await Promise.all([
     sql`select id, emp_no, full_name, position, status, start_date::text as start_date,
                resigned_at::text as resigned_at, user_id, off_dows, shift_id::text as shift_id
-        from employees where company_id = ${companyId} order by emp_no`,
+        from employees e
+        where company_id = ${companyId}
+          -- owners and admins (e.g. a master scanning device) are not counted as workers
+          and not exists (select 1 from app_users u where u.id = e.user_id and u.role in ('owner', 'admin'))
+        order by emp_no`,
     sql`select day::text as day, name from holidays
         where company_id = ${companyId} and to_char(day, 'YYYY-MM') = ${month}`,
     sql`select weekday, is_workday from company_weekly_schedule where company_id = ${companyId}`,

@@ -111,6 +111,7 @@ async function AttendanceContent({ searchParams }: { searchParams: Promise<Param
            to_char(l.scanned_at at time zone 'Asia/Bangkok', 'HH24:MI') as t
     from attendance_logs l join employees e on e.id = l.employee_id
     where l.company_id = ${me.companyId}
+      and not exists (select 1 from app_users u where u.id = e.user_id and u.role in ('owner', 'admin'))
       and (l.scanned_at at time zone 'Asia/Bangkok')::date = ${date}::date
       and (${filter} = 'ALL' or l.direction = ${filter})
     order by l.scanned_at desc`;

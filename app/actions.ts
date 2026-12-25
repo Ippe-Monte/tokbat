@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { getSql } from "@/lib/db";
+import { loadShifts, lateAfterFor } from "@/lib/shifts";
 
 async function requireUserId(): Promise<string> {
   const session = await auth();
@@ -235,7 +236,7 @@ export async function recordScan(token: string, mode: "IN" | "OUT" = "IN"): Prom
 
   const sql = getSql();
   const found = (await sql`
-    select e.id, e.emp_no, e.full_name
+    select e.id, e.emp_no, e.full_name, e.shift_id::text as shift_id
     from employee_cards c join employees e on e.id = c.employee_id
     where c.qr_token = ${token} and c.revoked_at is null
       and e.company_id = ${companyId} and e.status = 'active'
@@ -272,7 +273,7 @@ export async function recordScan(token: string, mode: "IN" | "OUT" = "IN"): Prom
     name: String(found.full_name),
     empNo: String(found.emp_no),
     direction,
-    late: direction === "IN" && hm > "08:10",
+    late: direction === "IN" && hm > lateAfterFor(await loadShifts(companyId), found.shift_id as string | null),
   };
 }
 
