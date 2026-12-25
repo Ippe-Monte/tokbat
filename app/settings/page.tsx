@@ -238,7 +238,7 @@ async function SettingsContent({
                   <span className="thumb">{String(e.full_name).charAt(0)}</span>
                   <span className="grow">
                     <span className="t">{String(e.full_name)}</span>
-                    <span className="s">{String(e.emp_no)}{!linked && " · ยังไม่มีบัญชี"}</span>
+                    <span className="s">{e.emp_no ? String(e.emp_no) : "ผู้ดูแล"}{!linked && " · ยังไม่มีบัญชี"}</span>
                   </span>
                   {linked && (
                     <form action={setMemberRole} style={{ display: "flex", gap: 6, alignItems: "center" }}>

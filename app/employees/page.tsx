@@ -28,8 +28,10 @@ async function EmployeesContent({ searchParams }: { searchParams: Promise<Params
 
   const rows = (await getSql()`
     select e.id, e.emp_no, e.full_name, e.position, e.status,
+           coalesce(u.role in ('admin', 'owner'), false) as staff,
            exists (select 1 from employee_cards c where c.employee_id = e.id and c.revoked_at is null) as has_card
     from employees e
+    left join app_users u on u.id = e.user_id
     where e.company_id = ${me.companyId}
       and (${filter} = 'all' or e.status = ${filter})
       and (${q.trim()} = '' or e.full_name ilike ${"%" + q.trim() + "%"} or e.emp_no ilike ${"%" + q.trim() + "%"})
@@ -62,7 +64,7 @@ async function EmployeesContent({ searchParams }: { searchParams: Promise<Params
               <span className="thumb">{String(e.full_name).charAt(0)}</span>
               <span className="grow">
                 <span className="t">{String(e.full_name)}</span>
-                <span className="s">{String(e.emp_no)}{e.position ? ` · ${String(e.position)}` : ""}{e.status === "active" && !e.has_card ? " · ยังไม่มีบัตร" : ""}</span>
+                <span className="s">{e.staff ? "ผู้ดูแล" : String(e.emp_no)}{e.position ? ` · ${String(e.position)}` : ""}{e.status === "active" && !e.has_card && !e.staff ? " · ยังไม่มีบัตร" : ""}</span>
               </span>
               {e.status === "active" ? <span className="chip in">ใช้งาน</span> : <span className="chip off">ออกจากงานแล้ว</span>}
               <span style={{ color: "var(--muted)" }}><Icon name="right" size={18} /></span>

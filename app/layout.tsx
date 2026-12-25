@@ -13,6 +13,7 @@ export const metadata: Metadata = {
   title: "ตอกบัตร (TokBat)",
   description: "ระบบตอกบัตรพนักงานด้วย QR",
   manifest: "/manifest.webmanifest",
+  icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "ตอกบัตร", statusBarStyle: "default" },
 };
 

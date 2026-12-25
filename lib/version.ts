@@ -1,8 +1,9 @@
 // App version shown on the login screen and in settings.
 // Rule: patch = small fixes, revision = new or changed screens/flows, major = redesign.
-export const APP_VERSION = "V.1.13.03";
+export const APP_VERSION = "V.1.14.00";
 
 export const CHANGELOG: string[] = [
+  "V.1.14.00 ผู้ดูแลไม่มีบัตรและเลข EMP (เลขที่ว่างถูกนำกลับมาใช้กับคนใหม่), ไอคอนแอพใหม่สีสด, หน้าโหลดแอพใหม่",
   "V.1.13.03 ตู้สแกน: รายการล่าสุดวันนี้ไม่แสดงเจ้าของ/ผู้ดูแล",
   "V.1.13.02 ผู้ดูแล/เจ้าของไม่ถูกนับเป็นพนักงานในปฏิทิน ประวัติ และไฟล์ส่งออก, ตู้สแกนคิดสายตามกะ",
   "V.1.13.01 แถบ \"ดูในมุมมอง\" ตรึงใต้แถบชื่อแอพ ไม่เลื่อนทับชื่อแอพและรูปโปรไฟล์",
