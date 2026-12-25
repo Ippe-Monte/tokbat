@@ -3,7 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getMe, MANAGE_ROLES } from "@/lib/me";
 import { getSql } from "@/lib/db";
-import { LATE_AFTER, fmtHours, shiftDay, shiftMonth, thDate, thMonth, todayBkk } from "@/lib/time";
+import { loadShifts, lateAfterFor } from "@/lib/shifts";
+import { fmtHours, shiftDay, shiftMonth, thDate, thMonth, todayBkk } from "@/lib/time";
 import { loadMonth, ST } from "@/lib/status";
 import PageBar from "@/components/PageBar";
 import MonthBody from "@/components/MonthBody";
@@ -106,13 +107,14 @@ async function AttendanceContent({ searchParams }: { searchParams: Promise<Param
   }
 
   const logs = await getSql()`
-    select e.full_name, e.emp_no, l.direction,
+    select e.full_name, e.emp_no, e.shift_id::text as shift_id, l.direction,
            to_char(l.scanned_at at time zone 'Asia/Bangkok', 'HH24:MI') as t
     from attendance_logs l join employees e on e.id = l.employee_id
     where l.company_id = ${me.companyId}
       and (l.scanned_at at time zone 'Asia/Bangkok')::date = ${date}::date
       and (${filter} = 'ALL' or l.direction = ${filter})
     order by l.scanned_at desc`;
+  const shiftCfg = await loadShifts(me.companyId);
   const dayRows = data.employees.filter((e) => data.statusOf(e, date) !== "na");
   const fq = (f: string) => `/attendance?mode=day&date=${date}&filter=${f}`;
 
@@ -158,7 +160,7 @@ async function AttendanceContent({ searchParams }: { searchParams: Promise<Param
             <div key={i} className="row static">
               <div className="grow">
                 <span className="t">{String(l.t)} · {String(l.full_name)}</span>
-                <span className="s">{String(l.emp_no)}{l.direction === "IN" && String(l.t) > LATE_AFTER ? " · มาสาย" : ""}</span>
+                <span className="s">{String(l.emp_no)}{l.direction === "IN" && String(l.t) > lateAfterFor(shiftCfg, l.shift_id) ? " · มาสาย" : ""}</span>
               </div>
               <span className={`chip ${l.direction === "IN" ? "in" : "out"}`}>{l.direction === "IN" ? "เข้า IN" : "ออก OUT"}</span>
             </div>

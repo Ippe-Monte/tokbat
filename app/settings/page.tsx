@@ -7,6 +7,7 @@ import { createCompany, resetOnboarding, setMemberRole, updateCompany, updateCom
 import JoinCompanyForm from "@/components/JoinCompanyForm";
 import ImageUpload from "@/components/ImageUpload";
 import InviteCard from "@/components/InviteCard";
+import ShiftSettings from "@/components/ShiftSettings";
 import ThemeSwitch from "@/components/ThemeSwitch";
 import PageBar from "@/components/PageBar";
 import Icon from "@/components/Icon";
@@ -27,6 +28,7 @@ const ERRORS: Record<string, string> = {
   invalid: "รหัสเชิญไม่ถูกต้องหรือหมดอายุ",
   has_company: "บัญชีนี้อยู่ในบริษัทแล้ว",
   forbidden: "ไม่มีสิทธิ์ทำรายการนี้",
+  time: "กรุณากรอกชื่อกะและเวลาให้ถูกต้อง",
 };
 
 export default function SettingsPage(props: {
@@ -216,6 +218,8 @@ async function SettingsContent({
         )}
 
         {isAdmin && <InviteCard companyId={companyId} />}
+
+        {isAdmin && <Suspense fallback={null}><ShiftSettings companyId={companyId} /></Suspense>}
 
         {isAdmin && (
           <section className="card">

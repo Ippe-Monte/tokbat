@@ -560,3 +560,83 @@ export async function setEmpWeekday(formData: FormData) {
   revalidatePath("/calendar");
   redirect(back);
 }
+
+// ---------- Working time and shifts (owner / admin) ----------
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function readTimes(formData: FormData) {
+  const start = String(formData.get("start") ?? "");
+  const end = String(formData.get("end") ?? "");
+  const grace = Number(formData.get("grace") ?? 10);
+  if (!HHMM.test(start) || !HHMM.test(end) || !Number.isInteger(grace) || grace < 0 || grace > 120) return null;
+  return { start, end, grace };
+}
+
+async function requireAdminMember() {
+  const m = await requireMember();
+  if (!["owner", "admin"].includes(m.role)) redirect("/settings?error=forbidden");
+  return m;
+}
+
+export async function updateWorkTime(formData: FormData) {
+  const { userId, companyId } = await requireAdminMember();
+  const t = readTimes(formData);
+  if (!t) redirect("/settings?error=time");
+  const sql = getSql();
+  await sql`update companies set work_start = ${t.start}::time, work_end = ${t.end}::time,
+            late_grace_min = ${t.grace}, updated_at = now() where id = ${companyId}`;
+  await sql`insert into audit_logs (company_id, actor_id, action, target_type, target_id, detail)
+            values (${companyId}, ${userId}, 'company.worktime', 'company', ${String(companyId)}, ${JSON.stringify(t)}::jsonb)`;
+  revalidatePath("/", "layout");
+  redirect("/settings");
+}
+
+export async function saveShift(formData: FormData) {
+  const { userId, companyId } = await requireAdminMember();
+  const t = readTimes(formData);
+  const name = String(formData.get("name") ?? "").trim().slice(0, 40);
+  const id = String(formData.get("id") ?? "");
+  if (!t || !name) redirect("/settings?error=time");
+  const sql = getSql();
+  if (id) {
+    await sql`update shifts set name = ${name}, start_time = ${t.start}::time, end_time = ${t.end}::time, grace_min = ${t.grace}
+              where id = ${id} and company_id = ${companyId}`;
+  } else {
+    await sql`insert into shifts (company_id, name, start_time, end_time, grace_min)
+              values (${companyId}, ${name}, ${t.start}::time, ${t.end}::time, ${t.grace})`;
+  }
+  await sql`insert into audit_logs (company_id, actor_id, action, target_type, target_id, detail)
+            values (${companyId}, ${userId}, 'shift.save', 'shift', ${id || "new"}, ${JSON.stringify({ name, ...t })}::jsonb)`;
+  revalidatePath("/", "layout");
+  redirect("/settings");
+}
+
+export async function deleteShift(formData: FormData) {
+  const { userId, companyId } = await requireAdminMember();
+  const id = String(formData.get("id") ?? "");
+  const sql = getSql();
+  // employees.shift_id is ON DELETE SET NULL: those employees fall back to the company's time.
+  await sql`delete from shifts where id = ${id} and company_id = ${companyId}`;
+  await sql`insert into audit_logs (company_id, actor_id, action, target_type, target_id, detail)
+            values (${companyId}, ${userId}, 'shift.delete', 'shift', ${id}, '{}'::jsonb)`;
+  revalidatePath("/", "layout");
+  redirect("/settings");
+}
+
+export async function setEmployeeShift(formData: FormData) {
+  const { userId, companyId } = await requireAdminMember();
+  const employeeId = String(formData.get("employee_id") ?? "");
+  const shiftId = String(formData.get("shift_id") ?? "");
+  const sql = getSql();
+  if (shiftId) {
+    const ok = await sql`select 1 from shifts where id = ${shiftId} and company_id = ${companyId}`;
+    if (ok.length === 0) redirect(`/employees/${employeeId}?error=forbidden`);
+  }
+  const r = await sql`update employees set shift_id = ${shiftId || null}, updated_at = now()
+                      where id = ${employeeId} and company_id = ${companyId} returning id`;
+  if (r.length === 0) redirect("/employees?error=not_found");
+  await sql`insert into audit_logs (company_id, actor_id, action, target_type, target_id, detail)
+            values (${companyId}, ${userId}, 'employee.shift', 'employee', ${employeeId}, ${JSON.stringify({ shift_id: shiftId || null })}::jsonb)`;
+  revalidatePath("/", "layout");
+  redirect(`/employees/${employeeId}`);
+}

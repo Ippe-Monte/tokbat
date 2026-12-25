@@ -1,5 +1,6 @@
 import { getSql } from "@/lib/db";
-import { LATE_AFTER, daysInMonth, todayBkk, weekdayOf } from "@/lib/time";
+import { loadShifts, lateAfterFor, effectiveShift } from "@/lib/shifts";
+import { daysInMonth, todayBkk, weekdayOf } from "@/lib/time";
 
 export type DayStatus = "present" | "late" | "absent" | "leave" | "off" | "wait" | "na";
 
@@ -16,7 +17,7 @@ export const ST: Record<DayStatus, { label: string; cls: string }> = {
 export type Emp = {
   id: string; emp_no: string; full_name: string; position: string | null;
   status: string; start_date: string | null; resigned_at: string | null; user_id: string | null;
-  off_dows: number[] | null;
+  off_dows: number[] | null; shift_id: string | null;
 };
 export type DayLog = { inT: string; outT: string; hours: number };
 
@@ -34,28 +35,43 @@ export type MonthData = {
   dayTypes: Map<string, string>;
   isWorkday: (weekday: number) => boolean;
   empWorkday: (emp: Emp, weekday: number) => boolean;
+  lateAfterOf: (emp: Emp) => string;
+  shiftOf: (emp: Emp) => ReturnType<typeof effectiveShift>;
 };
 
 // Loads everything needed to compute the mockup's per-day status for one month of one company.
 export async function loadMonth(companyId: string, month: string): Promise<MonthData> {
   const sql = getSql();
-  const [emps, hols, sched, types, logs] = await Promise.all([
+  const [emps, hols, sched, types, logs, cfg] = await Promise.all([
     sql`select id, emp_no, full_name, position, status, start_date::text as start_date,
-               resigned_at::text as resigned_at, user_id, off_dows
+               resigned_at::text as resigned_at, user_id, off_dows, shift_id::text as shift_id
         from employees where company_id = ${companyId} order by emp_no`,
     sql`select day::text as day, name from holidays
         where company_id = ${companyId} and to_char(day, 'YYYY-MM') = ${month}`,
     sql`select weekday, is_workday from company_weekly_schedule where company_id = ${companyId}`,
     sql`select employee_id, day::text as day, day_type from employee_day_types
         where company_id = ${companyId} and to_char(day, 'YYYY-MM') = ${month}`,
-    sql`select employee_id,
-               (scanned_at at time zone 'Asia/Bangkok')::date::text as day,
+    sql`select employee_id, day::text as day,
                min(to_char(scanned_at at time zone 'Asia/Bangkok', 'HH24:MI')) filter (where direction = 'IN') as in_t,
                max(to_char(scanned_at at time zone 'Asia/Bangkok', 'HH24:MI')) filter (where direction = 'OUT') as out_t,
                extract(epoch from (max(scanned_at) filter (where direction = 'OUT') - min(scanned_at) filter (where direction = 'IN'))) as secs
-        from attendance_logs
-        where company_id = ${companyId} and to_char(scanned_at at time zone 'Asia/Bangkok', 'YYYY-MM') = ${month}
+        from (
+          -- an OUT scan before noon on a night shift belongs to the previous work day
+          select l.employee_id, l.direction, l.scanned_at,
+                 case when s.id is not null and s.end_time <= s.start_time and l.direction = 'OUT'
+                           and (l.scanned_at at time zone 'Asia/Bangkok')::time < time '12:00'
+                      then (l.scanned_at at time zone 'Asia/Bangkok')::date - 1
+                      else (l.scanned_at at time zone 'Asia/Bangkok')::date end as day
+          from attendance_logs l
+          join employees e on e.id = l.employee_id
+          left join shifts s on s.id = e.shift_id
+          where l.company_id = ${companyId}
+            and l.scanned_at >= ((${month} || '-01')::date - 2)
+            and l.scanned_at < ((${month} || '-01')::date + interval '1 month' + interval '2 days')
+        ) x
+        where to_char(day, 'YYYY-MM') = ${month}
         group by employee_id, day`,
+    loadShifts(companyId),
   ]);
 
   const employees = emps as unknown as Emp[];
@@ -77,6 +93,8 @@ export async function loadMonth(companyId: string, month: string): Promise<Month
     });
   }
   const today = todayBkk();
+  const lateAfterOf = (e: Emp) => lateAfterFor(cfg, e.shift_id);
+  const shiftOf = (e: Emp) => effectiveShift(cfg, e.shift_id);
 
   const statusOf = (emp: Emp, ymd: string): DayStatus => {
     if (emp.start_date && ymd < emp.start_date) return "na";
@@ -87,7 +105,7 @@ export async function loadMonth(companyId: string, month: string): Promise<Month
     if (!isWork) return "off";
     const l = logMap.get(`${emp.id}|${ymd}`);
     if (!l?.in_t) return ymd >= today ? "wait" : "absent";
-    return l.in_t > LATE_AFTER ? "late" : "present";
+    return l.in_t > lateAfterFor(cfg, emp.shift_id) ? "late" : "present";
   };
   const summary = (emp: Emp, ymd: string): DayLog => {
     const l = logMap.get(`${emp.id}|${ymd}`);
@@ -125,5 +143,5 @@ export async function loadMonth(companyId: string, month: string): Promise<Month
     return res;
   };
 
-  return { month, employees, holidays, statusOf, summary, counts, monthSummary, dayTypes, isWorkday, empWorkday };
+  return { month, employees, holidays, statusOf, summary, counts, monthSummary, dayTypes, isWorkday, empWorkday, lateAfterOf, shiftOf };
 }

@@ -1,6 +1,7 @@
 import { getMe, MANAGE_ROLES } from "@/lib/me";
 import { getSql } from "@/lib/db";
-import { TZ, LATE_AFTER, hhmm } from "@/lib/time";
+import { loadShifts, lateAfterFor } from "@/lib/shifts";
+import { TZ, hhmm } from "@/lib/time";
 
 export async function GET(request: Request) {
   const me = await getMe();
@@ -10,7 +11,7 @@ export async function GET(request: Request) {
   if (!/^\d{4}-\d{2}$/.test(month)) return new Response("bad month", { status: 400 });
 
   const rows = await getSql()`
-    select e.emp_no, e.full_name,
+    select e.emp_no, e.full_name, e.shift_id::text as shift_id,
       (l.scanned_at at time zone ${TZ})::date as day,
       min(l.scanned_at) filter (where l.direction = 'IN') as first_in,
       min(l.scanned_at) filter (where l.direction = 'OUT') as first_out
@@ -18,9 +19,10 @@ export async function GET(request: Request) {
     join employees e on e.id = l.employee_id
     where l.company_id = ${me.companyId}
       and to_char(l.scanned_at at time zone ${TZ}, 'YYYY-MM') = ${month}
-    group by e.emp_no, e.full_name, day
+    group by e.emp_no, e.full_name, e.shift_id, day
     order by day, e.emp_no`;
 
+  const cfg = await loadShifts(me.companyId);
   const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const lines = [["วันที่", "เลขพนักงาน", "ชื่อ-นามสกุล", "เข้า", "ออก", "ชั่วโมง", "สถานะ"].map(esc).join(",")];
   for (const r of rows as Record<string, any>[]) {
@@ -29,7 +31,7 @@ export async function GET(request: Request) {
     const hours = firstIn && firstOut && firstOut > firstIn
       ? ((firstOut.getTime() - firstIn.getTime()) / 3600000).toFixed(2)
       : "";
-    const status = !firstIn ? "ไม่มา" : hhmm(firstIn) > LATE_AFTER ? "มาสาย" : "มา";
+    const status = !firstIn ? "ไม่มา" : hhmm(firstIn) > lateAfterFor(cfg, r.shift_id) ? "มาสาย" : "มา";
     lines.push([
       String(r.day), r.emp_no, r.full_name, hhmm(firstIn), hhmm(firstOut), hours, status,
     ].map(esc).join(","));

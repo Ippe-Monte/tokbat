@@ -4,11 +4,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getMe, ADMIN_ROLES, MANAGE_ROLES } from "@/lib/me";
 import { getSql } from "@/lib/db";
-import { issueCard, resignEmployee, revokeCard, setMemberRole, updateEmployee, updateEmployeePhoto } from "@/app/actions";
+import { issueCard, resignEmployee, revokeCard, setEmployeeShift, setMemberRole, updateEmployee, updateEmployeePhoto } from "@/app/actions";
 import CardPreview from "@/components/CardPreview";
 import ImageUpload from "@/components/ImageUpload";
 import Icon from "@/components/Icon";
 import { thDate } from "@/lib/time";
+import { loadShifts, effectiveShift, isOvernight } from "@/lib/shifts";
 
 const ROLE_OPTIONS: Record<string, string> = { admin: "ผู้ดูแล", manager: "ผู้จัดการ", employee: "พนักงาน" };
 
@@ -43,7 +44,7 @@ async function EmployeeDetail({
   const sql = getSql();
 
   const emp = (await sql`
-    select id, emp_no, full_name, position, status, start_date::text as start_date, resigned_at::text as resigned_at
+    select id, emp_no, full_name, position, status, start_date::text as start_date, resigned_at::text as resigned_at, shift_id::text as shift_id
     from employees where id = ${id} and company_id = ${me.companyId}`)[0] as Record<string, any> | undefined;
   if (!emp) redirect("/employees?error=not_found");
 
@@ -63,6 +64,8 @@ async function EmployeeDetail({
   const roleOptions = memberRole && !roleChoices.includes(memberRole) ? [memberRole, ...roleChoices] : roleChoices;
   const canSubmitRole = memberRole !== null && roleChoices.includes(memberRole) || memberRole === null;
 
+  const shiftCfg = await loadShifts(me.companyId);
+  const curShift = effectiveShift(shiftCfg, emp.shift_id);
   const assets = (await sql`
     select co.logo_url, co.card_logo_pos, co.card_logo_size, coalesce(e.photo_url, u.photo_url) as photo_url from employees e
     join companies co on co.id = e.company_id
@@ -134,6 +137,23 @@ async function EmployeeDetail({
             </select>
             {canSubmitRole && <button type="submit" className="btn">เปลี่ยนบทบาท</button>}
           </form>
+          </details>
+        )}
+
+        {active && canEdit && (
+          <details key={`shift-${emp.shift_id ?? "co"}`} className="card">
+            <summary style={{ cursor: "pointer", fontWeight: 700 }}>
+              กะทำงาน: {curShift.name} · {curShift.start}–{curShift.end}{isOvernight(curShift.start, curShift.end) ? " (ข้ามคืน)" : ""} · แก้ไข
+            </summary>
+            <form action={setEmployeeShift} style={{ marginTop: 10 }}>
+              <input type="hidden" name="employee_id" value={id} />
+              <label className="lbl2">เลือกกะ</label>
+              <select name="shift_id" defaultValue={emp.shift_id ?? ""} className="inp">
+                <option value="">ตามเวลาบริษัท ({shiftCfg.company.start}–{shiftCfg.company.end})</option>
+                {shiftCfg.shifts.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.start}–{s.end})</option>)}
+              </select>
+              <button type="submit" className="btn" style={{ marginTop: 8 }}>บันทึกกะ</button>
+            </form>
           </details>
         )}
 
