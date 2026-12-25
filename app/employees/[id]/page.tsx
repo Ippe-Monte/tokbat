@@ -122,9 +122,11 @@ async function EmployeeDetail({
         <div className="card"><Link className="btn ghost" href={`/calendar?mode=emp&emp=${id}`}><Icon name="cal" size={18} /> ดูปฏิทินการทำงาน</Link></div>
 
         {canSetRole && (
-          <form action={setMemberRole} className="card">
+          <details key={`role-${memberRole}`} className="card">
+            <summary style={{ cursor: "pointer", fontWeight: 700 }}>บทบาท: {memberRole && ROLE_OPTIONS[memberRole] ? ROLE_OPTIONS[memberRole] : memberRole} · แก้ไข</summary>
+          <form action={setMemberRole} style={{ marginTop: 10 }}>
             <input type="hidden" name="employee_id" value={id} />
-            <label className="lbl2">บทบาท (ปัจจุบัน: {memberRole && ROLE_OPTIONS[memberRole] ? ROLE_OPTIONS[memberRole] : memberRole})</label>
+            <label className="lbl2">เลือกบทบาทใหม่</label>
             <select name="role" defaultValue={memberRole ?? "employee"} className="inp">
               {roleOptions.map((r) => (
                 <option key={r} value={r} disabled={!roleChoices.includes(r)}>{ROLE_OPTIONS[r] ?? r}</option>
@@ -132,6 +134,7 @@ async function EmployeeDetail({
             </select>
             {canSubmitRole && <button type="submit" className="btn">เปลี่ยนบทบาท</button>}
           </form>
+          </details>
         )}
 
         {canEdit && (
@@ -144,8 +147,9 @@ async function EmployeeDetail({
         )}
 
         {active && canEdit && (
-          <form action={updateEmployee} className="card">
-            <h3>แก้ไขข้อมูล</h3>
+          <details key={`info-${emp.full_name}-${emp.position ?? ""}`} className="card">
+          <summary style={{ cursor: "pointer", fontWeight: 700 }}>แก้ไขข้อมูล (ชื่อ-ตำแหน่ง)</summary>
+          <form action={updateEmployee} style={{ marginTop: 10 }}>
             <input type="hidden" name="id" value={id} />
             <label className="lbl2">ชื่อ-นามสกุล</label>
             <input name="full_name" defaultValue={String(emp.full_name)} required className="inp" />
@@ -153,6 +157,7 @@ async function EmployeeDetail({
             <input name="position" defaultValue={emp.position ? String(emp.position) : ""} className="inp" />
             <button type="submit" className="btn">บันทึก</button>
           </form>
+          </details>
         )}
 
         <div className="card">

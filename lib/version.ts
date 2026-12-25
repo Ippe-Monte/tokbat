@@ -1,8 +1,9 @@
 // App version shown on the login screen and in settings.
 // Rule: patch = small fixes, revision = new or changed screens/flows, major = redesign.
-export const APP_VERSION = "V.1.11.01";
+export const APP_VERSION = "V.1.11.02";
 
 export const CHANGELOG: string[] = [
+  "V.1.11.02 หน้าพนักงาน: ฟอร์มแก้ไขข้อมูลและเปลี่ยนบทบาทย่อเก็บไว้ กดเพื่อขยาย และย่อกลับหลังบันทึก",
   "V.1.11.01 ตารางประวัติ: ลดช่องว่างระหว่างคอลัมน์, ตรึงคอลัมน์ชื่อพนักงานเวลาเลื่อนขวา",
   "V.1.11.00 วันหยุดประจำสัปดาห์แยกรายคน (เช่น หยุดทุกวันพุธ), ผู้จัดการปรับวันทำงาน/หยุด/ลาของพนักงานได้",
   "V.1.10.03 ตู้สแกน: กรอบสแกนตรงกับพื้นที่ที่อ่าน QR จริง",
