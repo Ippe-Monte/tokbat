@@ -24,6 +24,7 @@ async function KioskGate() {
            to_char(l.scanned_at at time zone 'Asia/Bangkok', 'HH24:MI') as hm
     from attendance_logs l join employees e on e.id = l.employee_id
     where l.company_id = ${me.companyId}
+      and not exists (select 1 from app_users u where u.id = e.user_id and u.role in ('owner', 'admin'))
       and (l.scanned_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date
     order by l.scanned_at desc limit 5`;
 
