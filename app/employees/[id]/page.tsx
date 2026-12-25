@@ -141,7 +141,7 @@ async function EmployeeDetail({
           </details>
         )}
 
-        {active && canEdit && (
+        {active && (
           <details key={`shift-${emp.shift_id ?? "co"}`} className="card">
             <summary style={{ cursor: "pointer", fontWeight: 700 }}>
               กะทำงาน: {curShift.name} · {curShift.start}–{curShift.end}{isOvernight(curShift.start, curShift.end) ? " (ข้ามคืน)" : ""} · แก้ไข

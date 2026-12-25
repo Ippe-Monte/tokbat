@@ -219,7 +219,7 @@ async function SettingsContent({
 
         {isAdmin && <InviteCard companyId={companyId} />}
 
-        {isAdmin && <Suspense fallback={null}><ShiftSettings companyId={companyId} /></Suspense>}
+        {(isAdmin || role === "manager") && <Suspense fallback={null}><ShiftSettings companyId={companyId} /></Suspense>}
 
         {isAdmin && (
           <section className="card">

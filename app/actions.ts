@@ -586,7 +586,7 @@ function readTimes(formData: FormData) {
 
 async function requireAdminMember() {
   const m = await requireMember();
-  if (!["owner", "admin"].includes(m.role)) redirect("/settings?error=forbidden");
+  if (!["owner", "admin", "manager"].includes(m.role)) redirect("/settings?error=forbidden");
   return m;
 }
 
