@@ -272,3 +272,8 @@ th:first-child,td:first-child{position:sticky;left:0;z-index:1;background:var(--
 @media (hover:hover){.tab:hover{background:var(--gray-soft)}}
 @media (pointer:coarse){.tab{min-height:48px}}
 @media (min-width:601px){.calgrid,.dow{max-width:640px;margin-left:auto;margin-right:auto}}
+
+/* view-switch bar stays pinned directly under the header; page bar sits under both */
+.vsw{position:sticky!important;top:60px!important;z-index:29!important;height:40px;box-sizing:border-box;display:flex;align-items:center;padding-top:0!important;padding-bottom:0!important}
+.vsw > div{width:100%}
+.vsw ~ .pagebar{top:100px}
