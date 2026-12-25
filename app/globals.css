@@ -236,3 +236,39 @@ body{background:var(--bg)}
 /* tables: compact number columns, sticky first (name) column when scrolling sideways */
 td.num,th.num{width:1%;padding-left:6px;padding-right:12px}
 th:first-child,td:first-child{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:1px 0 0 var(--line)}
+
+/* RESPONSIVE 1 (V.1.13.00) - tablet + desktop. Phone (<=600px) is unchanged. */
+:root{--side:0px}
+/* tablet portrait / large phone landscape: bottom nav stays, content gets wider */
+@media (min-width:601px) and (max-width:950px){
+  .app-shell{max-width:760px}
+  .cell{max-height:76px}
+  .tabbar{max-width:760px}
+  .sheet{max-width:560px}
+}
+/* desktop and tablet landscape: left rail instead of the bottom bar */
+@media (min-width:951px){
+  :root{--side:76px}
+  .app-shell{max-width:none;margin:0;padding-left:var(--side);padding-bottom:32px}
+  .app-shell > :not(.hdr):not(.vsw){max-width:900px;margin-left:auto;margin-right:auto;width:100%}
+  .hdr{padding:0 24px}
+  .tabbar{left:0;top:0;bottom:0;transform:none;width:var(--side);max-width:none;height:auto;grid-auto-flow:row;grid-auto-columns:auto;grid-auto-rows:72px;align-content:start;padding:76px 0 0;border-top:0;border-right:1px solid var(--line);box-shadow:1px 0 8px rgba(58,141,201,.08)}
+  .tab{font-size:11px}
+  .sheet{max-width:560px;top:50%;bottom:auto;transform:translate(-50%,-50%);border-radius:24px;max-height:88dvh}
+  .vf{max-width:640px;margin-left:auto;margin-right:auto}
+  .cell{max-height:84px}
+  .startbig{max-width:640px;margin-left:auto;margin-right:auto}
+}
+/* wide desktop: full sidebar with labels beside the icons */
+@media (min-width:1200px){
+  :root{--side:224px}
+  .tabbar{padding:84px 12px 0;grid-auto-rows:52px;gap:4px}
+  .tab{flex-direction:row;justify-content:flex-start;gap:12px;font-size:14px;padding:0 10px;border-radius:14px}
+  .tab.on{background:var(--brand-soft)}
+  .tab .tic{width:32px;height:32px;border-radius:10px}
+  .tab.on .tic{background:transparent}
+  .app-shell > :not(.hdr):not(.vsw){max-width:1000px}
+}
+@media (hover:hover){.tab:hover{background:var(--gray-soft)}}
+@media (pointer:coarse){.tab{min-height:48px}}
+@media (min-width:601px){.calgrid,.dow{max-width:640px;margin-left:auto;margin-right:auto}}

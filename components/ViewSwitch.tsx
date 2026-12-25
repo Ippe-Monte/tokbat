@@ -18,7 +18,7 @@ export default async function ViewSwitch() {
 
   const preview = await readViewRole(String(row.role));
   return (
-    <div className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--card)] px-3 py-2">
+    <div className="vsw sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--card)] px-3 py-2">
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className="text-[var(--muted)]">
           {preview ? `กำลังดูในมุมมอง: ${OPTIONS.find((o) => o.value === preview)?.label}` : "ดูในมุมมอง"}
